@@ -51,6 +51,7 @@
     const i = curIdx(); const a = acts()[i]; const st = stOf(i);
     if (a && a.type === 'quiz' && st.phase === 'open' && st.openedAt && B.now() > st.openedAt + a.duration * 1000 + 1500) B.set(`state/${i}/phase`, 'closed');
     if (Core.isTeamGame(a) && st.phase === 'open' && st.openedAt && B.now() > Core.gameWindow(a, st).end + 2000) B.set(`state/${i}/phase`, 'closed');
+    if (a && a.type === 'wordcloud' && a.duration && st.phase === 'open' && st.openedAt && B.now() > st.openedAt + a.duration * 1000 + 1000) B.set(`state/${i}/phase`, 'closed');
     if (a && a.type === 'oddone' && st.phase === 'open' && st.openedAt && B.now() > st.openedAt + a.duration * 1000 + 1000) B.set(`state/${i}/phase`, 'closed');
     if (a && a.type === 'bingo') { const wv = Core.bingoWinners(D, i, a).map(w => w.pid); if (JSON.stringify(wv) !== JSON.stringify(vals(st.bwin))) B.set(`state/${i}/bwin`, wv.length ? wv : null); }
     const cd = document.getElementById('cd');
@@ -138,8 +139,8 @@
     if (a.type === 'wordcloud') {
       const f = {}; vals(ansOf(i)).forEach(x => vals(x.w).forEach(w => f[w] = (f[w] || 0) + 1));
       const top = Object.entries(f).sort((x, y) => y[1] - x[1]).slice(0, 30);
-      body = `<p class="muted">참여 ${nAns}명 · 단어 ${Object.keys(f).length}종</p><div class="chips">${top.map(([w, n]) => `<span class="chip">${esc(w)} <b>${n}</b></span>`).join('')}</div>`;
-      btns = btn('open', '✍️ 입력 열기', 'primary', ph === 'open') + btn('close', '⏹ 입력 마감', '', ph !== 'open');
+      body = `<p class="muted">참여 ${nAns}명 · 단어 ${Object.keys(f).length}종${a.duration ? (ph === 'open' ? ` · 남은 시간 <b id="cd" data-deadline="${st.openedAt + a.duration * 1000}"></b>` : ` · 입력 시간 ${a.duration}초`) : ''}</p><div class="chips">${top.map(([w, n]) => `<span class="chip">${esc(w)} <b>${n}</b></span>`).join('')}</div>`;
+      btns = btn(a.duration ? 'wopen' : 'open', a.duration ? `✍️ 입력 열기 (${a.duration}초)` : '✍️ 입력 열기', 'primary', ph === 'open') + btn('close', '⏹ 입력 마감', '', ph !== 'open');
     }
     if (a.type === 'bingo') {
       const called = vals(st.called); const left = vals(a.words).filter(w => !called.includes(w));
@@ -229,6 +230,7 @@
     const on = (id, fn) => { const b = p.querySelector('#' + id); if (b) b.onclick = fn; };
     on('open', () => B.set(`state/${i}/phase`, 'open'));
     on('close', () => B.set(`state/${i}/phase`, 'closed'));
+    on('wopen', () => B.update('', { [`state/${i}/phase`]: 'open', [`state/${i}/openedAt`]: TS }));
     on('start', () => {
       const o = { phase: 'open', openedAt: TS };
       // 팀 퀴즈: 시작 순간 팀별 접속 인원을 기록해 정답률의 분모로 사용 (미접속 팀원 영향 제거)

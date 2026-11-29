@@ -226,3 +226,12 @@ body.screen .demo-banner{opacity:.6}
 .odd-rank{display:grid;gap:.6vh 1.4vw;width:min(1700px,94vw);margin:0 auto}
 .odd-rank div{display:flex;gap:.8vw;align-items:center;font-size:2.1vh;padding:.5vh .8vw;border-radius:1vh;background:#ffffff0d;animation:enter .4s backwards}
 .odd-rank b{color:var(--gold);width:3.4vh}.odd-rank span{flex:1;font-weight:700}.odd-rank em{font-style:normal;color:#9aa0d0;font-size:1.8vh}
+.ring.mini{position:absolute;right:3vw;top:11vh;width:15vh;height:15vh;z-index:5}
+.ring.mini .num{font-size:6vh}
+.ring.mini .cap{position:absolute;left:50%;bottom:-3.4vh;transform:translateX(-50%);white-space:nowrap;font-size:1.7vh;color:#ffffffb0;font-weight:700}
+.king{text-align:center;margin-top:1vh}
+.king-crown{font-size:22vh;line-height:1;animation:kingDrop 1.1s cubic-bezier(.2,1.4,.4,1) both;filter:drop-shadow(0 0 4vh #ffd54a)}
+.king-name{font-size:15vh;font-weight:900;background:linear-gradient(180deg,#fff6c9,#ffc93c 55%,#ff9f1c);-webkit-background-clip:text;background-clip:text;color:transparent;animation:winpop .9s .5s both;filter:drop-shadow(0 .6vh 2vh #ffb30066)}
+.king-sub{font-size:3.4vh;font-weight:700;margin-top:1vh;color:#ffffffd8;animation:enter .8s 1s both}
+.king-msg{font-size:3vh;margin-top:3vh;color:#ffe08a;animation:enter .8s 1.4s both}
+@keyframes kingDrop{0%{transform:translateY(-60vh) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}

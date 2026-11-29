@@ -52,7 +52,7 @@
     hdr.innerHTML = joined ? `<span><b>${esc(S.me.name)}</b>${S.me.team ? ' · ' + esc(S.me.team) : ''}</span><span class="score">${myTotal().toLocaleString()}점</span>` : `<span>${esc(title)}</span><span></span>`;
 
     if (status === 'waiting' || !S.content) return view('wait', `<div class="card hero"><div class="emoji">🎄</div><h1>${esc(title)}</h1><p class="muted">행사가 곧 시작됩니다.<br>진행자가 시작하면 이 화면이 자동으로 바뀌어요.<br>창을 닫지 말고 기다려 주세요!</p><div class="pulse muted small" style="margin-top:20px">● 대기 중</div></div>`);
-    if (status === 'ended') return view('end' + myTotal(), `<div class="card hero"><div class="emoji">🎉</div><h1>함께해 주셔서 감사합니다!</h1>${joined ? `<p class="muted">나의 최종 점수</p><div class="big-num">${myTotal().toLocaleString()}점</div>` : ''}</div>`);
+    if (status === 'ended') return view('end', `<div class="card hero"><div class="emoji">🎉</div><h1>함께해 주셔서 감사합니다!</h1><p class="muted">2027년에도 One Team으로 함께해요 💪</p></div>`);
     if (pid && !S.ready.me) return;
     if (!joined) return view('join', joinHTML(), bindJoin);
 
@@ -270,11 +270,13 @@
 
   // ---------- 워드클라우드 ----------
   function vCloud(idx, act, st) {
-    const ph = st.phase || 'ready'; const mine = vals(S.myAns && S.myAns.w); const MAX = 3;
-    const key = JSON.stringify(['wc', idx, ph, mine]);
+    const ph0 = st.phase || 'ready'; const mine = vals(S.myAns && S.myAns.w); const MAX = 3;
+    const wDead = (st.openedAt || 0) + (act.duration || 0) * 1000; const timed = ph0 === 'open' && act.duration && st.openedAt;
+    const ph = timed && B.now() > wDead ? 'closed' : ph0;
+    const key = JSON.stringify(['wc', idx, ph, mine, st.openedAt || 0]);
     if (ph === 'ready') return view(key, waitCard('워드클라우드', act.title, '곧 입력이 열립니다') .replace('</div>', act.desc ? `</div><p class="muted">${esc(act.desc)}</p>` : '</div>'));
     const open = ph === 'open' && mine.length < MAX;
-    view(key, `<div class="card"><div class="tag">워드클라우드 ${ph === 'open' ? '' : '· 마감'}</div><div class="q-title">${esc(act.title)}</div>${act.desc ? `<p class="muted small" style="margin-top:-8px">${esc(act.desc)}</p>` : ''}
+    view(key, `<div class="card"><div class="tag">워드클라우드 ${ph === 'open' ? (timed ? `· 마감까지 <b data-deadline="${wDead}" data-total="1">${Math.ceil((wDead - B.now()) / 1000)}초</b>` : '') : '· 마감'}</div>${ph === 'open' && timed ? `<div class="timer"><i data-deadline="${wDead}" data-total="${act.duration * 1000}" style="width:100%"></i></div>` : ''}<div class="q-title">${esc(act.title)}</div>${act.desc ? `<p class="muted small" style="margin-top:-8px">${esc(act.desc)}</p>` : ''}
       ${open ? `<div class="row"><input id="wIn" maxlength="15" placeholder="짧은 단어로 입력" autocomplete="off"><button class="primary" id="wGo" style="flex:none">보내기</button></div>
       <p class="muted small">최대 ${MAX}개까지 보낼 수 있어요 (${mine.length}/${MAX})</p>` : `<p class="muted">${ph === 'open' ? '모두 보냈어요! 큰 화면을 확인하세요 👀' : '입력이 마감되었습니다.'}</p>`}
       ${mine.length ? `<div class="chips" style="margin-top:10px">${mine.map(w => `<span class="chip">${esc(w)}</span>`).join('')}</div>` : ''}</div>`,
@@ -376,10 +378,17 @@
     if (act.scope === 'team') {
       const rows = vals(snap.team); const me = rows.find(r => r.team === S.me.team);
       const prize = me ? Core.prizeFor(act, me.rank) : null;
-      return view(JSON.stringify(['trank', idx, snap.at]), (prize ? congrats(`우리 팀 ${me.rank}등!`, prize, `${esc(S.me.team)} 팀원 모두 축하합니다!`) : '') +
+      return view(JSON.stringify(['trank', idx, snap.at]), (prize ? congrats(`우리 팀 ${me.rank}등!`, prize, `${esc(S.me.team)} 팀원 모두 축하합니다! 🎊`, true) : '') +
         `<div class="card"><div class="tag">${esc(act.title)}</div><ol class="lb">${rows.map(r => `<li class="${r.team === S.me.team ? 'me' : ''}"><span class="r">${r.rank}</span><span class="n">${Core.teamEmoji(S.content.teams, r.team)} ${esc(r.team)}</span><span class="s">${r.pts}점</span></li>`).join('')}</ol></div>`);
     }
     const rows = vals(snap.indiv); const me = rows.find(r => r.pid === pid);
+    if (act.king) {
+      const k = rows[0];
+      return view(JSON.stringify(['king', idx, snap.at]), k && k.pid === pid
+        ? `<div class="card congrats"><div class="burst">👑</div><h1 class="result-good">축하합니다!<br>당신이 올해의 Game 왕!</h1><p class="muted">3게임 합산 ${k.score.toLocaleString()}점</p></div>`
+        : `<div class="card hero"><div class="tag">${esc(act.title)}</div><div class="emoji">👑</div><p class="muted">올해의 Game 왕은</p><h1 style="color:var(--gold)">${k ? esc(k.name) : '-'}${k && k.team ? ` <span class="muted small">${esc(k.team)}</span>` : ''}</h1>
+          <p class="muted">나의 3게임 합산 점수</p><div class="big-num">${(me ? me.score : 0).toLocaleString()}점</div></div>`);
+    }
     const prize = me ? Core.prizeFor(act, me.rank) : null;
     const all = { score: myTotal() };
     view(JSON.stringify(['rank', idx, snap.at]), prize ? congrats(`${me.rank}등!`, prize, `${me.score.toLocaleString()}점`)
@@ -387,9 +396,9 @@
       <p class="muted">나의 점수</p><div class="big-num">${(me ? me.score : all.score).toLocaleString()}점</div>
       <p>${me ? `<b style="color:var(--gold)">${me.rank}위</b>` : '아쉽지만 순위권 밖이에요'}</p><p class="muted small">전체 순위는 큰 화면에서 확인하세요</p></div>`);
   }
-  function congrats(title, prize, sub) {
+  function congrats(title, prize, sub, noNote) {
     return `<div class="card congrats"><div class="burst">🎉</div><h1 class="result-good">축하합니다! ${title}</h1>${sub ? `<p class="muted">${sub}</p>` : ''}
-      ${Prize.card(prize, 'lg')}<p class="muted small">진행자 안내에 따라 수령해 주세요</p></div>`;
+      ${Prize.card(prize, 'lg')}${noNote ? '' : '<p class="muted small">진행자 안내에 따라 수령해 주세요</p>'}</div>`;
   }
   // 팀 게임 결과 (진행자가 결과 발표 시 저장한 st.result 사용)
   function teamResult(act, st, mine) {

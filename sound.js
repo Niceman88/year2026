@@ -82,7 +82,38 @@ window.Sound = (function () {
       beep: t => tone(880, t, .16, { type: 'square', vol: .1, lp: 2600 }),
       go: t => { tone(1760, t, .5, { type: 'square', vol: .11, lp: 3500, hold: .15 }); tone(880, t, .5, { type: 'square', vol: .06, lp: 3000, hold: .15 }); },
       whistle: t => { tone(2350, t, .15, { vol: .14, vib: 28, hold: .55 }); tone(2390, t, .15, { vol: .08, vib: 28, hold: .55 }); },
-      sparkle: t => [96, 100, 103, 108].forEach((m, i) => bell(m, t + i * .05, .5, .05, { rev: .5 }))
+      sparkle: t => [96, 100, 103, 108].forEach((m, i) => bell(m, t + i * .05, .5, .05, { rev: .5 })),
+      // ---- 추가 효과음 (상황별로 다양하게) ----
+      tada: t => { brass([67, 71, 74], t, .09, .5); brass([72, 76, 79, 84], t + .13, 1.2, .62); noise(t + .13, 1.4, { ft: 'highpass', f: 7000, vol: .16, rev: .35 }); },
+      harp: t => [60, 64, 67, 72, 76, 79, 84, 88, 91, 96].forEach((m, i) => { tone(mtof(m), t + i * .045, .9, { type: 'triangle', vol: .09, rev: .45 }); tone(mtof(m) * 2, t + i * .045, .3, { vol: .025, rev: .45 }); }),
+      chime: t => { [76, 79, 84].forEach((m, i) => bell(m, t + i * .09, 1.1, .18, { rev: .4 })); [88, 91, 96].forEach((m, i) => bell(m, t + .3 + i * .05, .6, .05, { rev: .5 })); },
+      victory: t => {
+        const timp = (x, f, v = .5) => { tone(f, x, .5, { slide: f * .92, vol: v, lp: 400 }); noise(x, .12, { ft: 'lowpass', f: 300, vol: .2 }); };
+        const s = .17;
+        timp(t, 98); timp(t + s, 98, .35); timp(t + 2 * s, 98, .35);
+        brass([67, 71, 74], t, .12, .5); brass([67, 71, 74], t + s, .12, .5); brass([67, 71, 74], t + 2 * s, .12, .5);
+        brass([72, 76, 79], t + 3 * s, .3, .55); timp(t + 3 * s, 131);
+        brass([74, 78, 81], t + 3 * s + .34, .3, .55); timp(t + 3 * s + .34, 147);
+        brass([79, 83, 86, 91], t + 3 * s + .68, 1.6, .65); timp(t + 3 * s + .68, 98, .6);
+        noise(t + 3 * s + .68, 2, { ft: 'highpass', f: 5500, vol: .25, rev: .35 });
+        [91, 95, 98, 103].forEach((m, i) => bell(m, t + 3 * s + .7 + i * .07, 1, .08, { rev: .45 }));
+      },
+      royal: t => {
+        const r = .06; const n = Math.floor(1.1 / r);
+        for (let i = 0; i < n; i++) tone(87, t + i * r, .12, { slide: 80, vol: .12 + .3 * i / n, lp: 380 });
+        const b = t + 1.15;
+        brass([63, 70, 75], b, .5, .6); tone(78, b, 1, { slide: 70, vol: .55, lp: 400 });
+        brass([68, 72, 75], b + .55, .4, .6); brass([70, 74, 77], b + 1, .4, .6);
+        brass([63, 67, 70, 75, 79], b + 1.45, 2.4, .75); tone(78, b + 1.45, 1.4, { slide: 70, vol: .6, lp: 400 });
+        noise(b + 1.45, 2.8, { ft: 'highpass', f: 4800, vol: .3, rev: .45 });
+        [87, 91, 94, 99, 103].forEach((m, i) => bell(m, b + 1.5 + i * .09, 1.4, .09, { rev: .5 }));
+      },
+      airhorn: t => [0, .32, .64].forEach((d, k) => { const len = k === 2 ? .7 : .22; [466, 470, 233].forEach(f => tone(f, t + d, .08, { type: 'sawtooth', lp: 2400, vol: .13, hold: len, slide: f * .97, slideT: len })); }),
+      jackpot: t => { for (let i = 0; i < 22; i++) bell(88 + Math.floor(Math.random() * 12), t + i * .055 + Math.random() * .02, .35, .07, { rev: .3 }); [72, 76, 79, 84].forEach((m, i) => bell(m, t + 1.25 + i * .07, 1, .15, { rev: .4 })); },
+      gong: t => { [65, 98.5, 131, 172, 231].forEach((f, i) => tone(f, t, 3.6 - i * .5, { vol: .22 / (i + 1), a: .02, rev: .5 })); noise(t, 1.6, { f: 900, q: .5, vol: .1, rev: .5 }); },
+      partyhorn: t => { tone(330, t, .1, { type: 'sawtooth', lp: 1800, vol: .14, hold: .4, slide: 640, slideT: .45, vib: 14 }); tone(333, t, .1, { type: 'square', lp: 1500, vol: .07, hold: .4, slide: 648, slideT: .45, vib: 14 }); noise(t + .1, .6, { ft: 'highpass', f: 3000, vol: .08 }); },
+      rise: t => { noise(t, 1, { f: 400, fTo: 6000, q: 1.2, vol: .16, a: .9 }); tone(200, t, .2, { slide: 900, slideT: 1, vol: .08, a: .8, type: 'triangle' }); },
+      finale: t => { S.royal(t); [0, .9, 1.8].forEach(d => [72, 76, 79, 84, 88].forEach((m, i) => bell(m, t + 3.4 + d + i * .06, .9, .07, { rev: .45 }))); }
     };
 
     // ---------- 배경음악 (직접 작곡: 120 BPM, C장조, 40마디 ≈ 80초 한 곡을 반복) ----------
@@ -206,6 +237,7 @@ window.Sound = (function () {
     async render(kind, sec = 34) {
       const sr = 32000; const oc = new OfflineAudioContext(2, sr * sec, sr); const e = Engine(oc, oc.destination);
       if (kind === 'bgm') { e.bgmBus.gain.value = .9; for (let i = 0, t = .05; t < sec - .5; i++, t += e.STEP) e.bgmStep(i % e.LOOP, t); }
+      else if (Array.isArray(kind)) kind.forEach(([n, t, arg]) => e.S[n](t + .05, arg));
       else {
         const reel = [['whoosh', 0], ['join', .8], ['join', 1.1], ['ding', 1.8], ['tick', 3.4], ['tick', 4.4], ['tick', 5.4], ['buzzer', 6.4], ['fanfare', 7.8], ['cheer', 8.6],
           ['pop', 12], ['pop', 12.3], ['pop', 12.5], ['ball', 13.5], ['win', 15], ['drumroll', 16.5], ['cymbal', 21], ['fanfare', 21], ['beep', 25], ['beep', 26], ['beep', 27], ['go', 28], ['whistle', 30.5], ['sparkle', 32]];

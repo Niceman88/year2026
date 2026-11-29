@@ -231,7 +231,8 @@ window.Core = (function () {
     acts = vals(acts); if (idx == null || idx < 0) return null;
     let start = -1; for (let i = Math.min(idx, acts.length - 1); i >= 0; i--) { const t = acts[i] && acts[i].type; if (t === 'game') { start = i; break; } if (t === 'section') break; }
     if (start < 0) return null;
-    let end = acts.length; for (let i = Math.max(idx, start) + 1; i < acts.length; i++) { const t = acts[i] && acts[i].type; if (t === 'game' || t === 'section') { end = i; break; } }
+    let end = acts.length; for (let i = start + 1; i < acts.length; i++) { const x = acts[i] || {}; if (x.type === 'game' || x.type === 'section') { end = i; break; } if (x.type === 'rank' && x.scope === 'block') { end = i + 1; break; } }
+    if (idx >= end) return null;
     return { start, end, idx: start };
   }
   const inScope = (acts, idx, i, scope) => { if (scope === 'block') { const b = blockRange(acts, idx); return b ? i >= b.start && i < b.end : inSection(acts, idx, i); } return inSection(acts, idx, i); };
@@ -274,7 +275,7 @@ window.Core = (function () {
     if (has('lottery')) rules.push('🎰 접속 중인 사람 중 무작위 추첨 · 한 사람이 두 번 당첨되지 않아요');
     const prizes = [];
     list.forEach(({ a }) => {
-      if (a.type === 'thanks' && vals(a.prizes).length) vals(a.prizes).forEach(p => prizes.push({ label: `감사 ${p.from}${p.to !== p.from ? '~' + p.to : ''}등`, prize: p }));
+      if (a.type === 'thanks' && !a.hidePrize && vals(a.prizes).length) vals(a.prizes).forEach(p => prizes.push({ label: `감사 ${p.from}${p.to !== p.from ? '~' + p.to : ''}등`, prize: p }));
       if ((a.type === 'rank' && a.scope !== 'block' || a.type === 'bingo') && vals(a.prizes).length) vals(a.prizes).forEach(p => prizes.push({ label: `${a.type === 'bingo' ? '빙고 ' : a.scope === 'team' ? '팀 ' : ''}${p.from}${p.to !== p.from ? '~' + p.to : ''}등`, prize: p }));
       if (a.type === 'lottery') { const p = vals(a.prizes)[0] || { name: a.title }; prizes.push({ label: `추첨 ${a.count}명`, prize: p }); }
     });
@@ -461,10 +462,11 @@ window.Core = (function () {
     else if (/^(감사|감사인사|땡큐|칭찬)$/.test(kind)) { a.type = 'thanks'; a.max = num(/(\d+)\s*(개|명)/) || 3; }
     else if (/^퀴즈$/.test(kind)) a.type = 'quiz';
     else if (/^ox$/i.test(kind)) { a.type = 'quiz'; a.ox = true; }
-    else if (/^(워드클라우드|단어)$/.test(kind)) a.type = 'wordcloud';
+    else if (/^(워드클라우드|단어)$/.test(kind)) { a.type = 'wordcloud'; a.duration = num(/(\d+)\s*초/) || 0; }
     else if (/^빙고$/.test(kind)) a.type = 'bingo';
     else if (/^(추첨|경품)$/.test(kind)) a.type = 'lottery';
     else if (/^(순위|랭킹)$/.test(kind)) { a.type = 'rank'; a.scope = /팀/.test(tag) ? 'team' : 'indiv'; }
+    else if (/^(게임왕|왕)$/.test(kind)) { a.type = 'rank'; a.scope = 'indiv'; a.king = true; a.hidden = true; }
     else if (/^(팀순위|팀랭킹)$/.test(kind)) { a.type = 'rank'; a.scope = 'team'; }
     else if (/^(탭레이스|탭|레이스)$/.test(kind)) { a.type = 'race'; a.duration = num(/(\d+)\s*초/) || 10; }
     else if (/^팀퀴즈$/.test(kind)) { a.type = 'teamquiz'; a.duration = num(/(\d+)\s*초/) || 20; a.options = []; a.answer = -1; }
@@ -482,7 +484,8 @@ window.Core = (function () {
       if (m) { a.title = m[1].trim(); a.answer = /[Oo○]/.test(m[2]) ? 0 : 1; }
     }
     a.prizes = [];
-    if (/비공개|숨김/.test(tag)) a.hidden = true;
+    if (/상품\s*(비공개|숨김)/.test(tag)) a.hidePrize = true;
+    else if (/비공개|숨김/.test(tag)) a.hidden = true;
     return a;
   }
   function addBody(a, line, ln, errors) {
