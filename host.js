@@ -77,7 +77,7 @@
         <div class="seg row" style="flex:none;gap:6px">
           <button data-s="waiting" class="${s === 'waiting' ? 'on' : ''}">⏸ 대기 (접속 전)</button>
           <button data-s="live" class="${s === 'live' ? 'on primary' : 'primary'}">▶ 행사 오픈</button>
-          <button data-s="ended" class="${s === 'ended' ? 'on' : ''}">🏁 종료</button></div>
+          <button data-s="ended" class="${s === 'ended' ? 'on' : ''}">🚩 종료</button></div>
         <div><span class="stat">접속 <b>${Object.keys(online()).length}</b></span> <span class="stat">등록 <b>${Object.keys(players()).length}</b></span></div></div>
       <div class="row" style="margin-top:10px;flex-wrap:wrap">
         <div class="linkbox">📱 참가자 URL (사전 배포용): <a href="${esc(pUrl)}" target="_blank">${esc(pUrl)}</a></div>
@@ -149,7 +149,7 @@
       const near = Object.entries((D.bingo || {})[i] || {}).filter(([pid]) => players()[pid]).sort((x, y) => y[1].lines - x[1].lines || x[1].at - y[1].at).slice(0, 15);
       body = `<p>뽑힌 단어 <b>${called.length}</b>개 · 남은 단어 ${left.length}개 · 빙고 완성 <b style="color:var(--gold)">${winners.length}</b>명</p>
         <div class="chips" style="margin-bottom:12px">${called.map((w, k) => `<span class="chip ${k === called.length - 1 ? 'new' : ''}">${esc(w)}</span>`).join('')}</div>
-        <table><tr><th>순위</th><th>이름</th><th>팀</th><th>줄</th></tr>${winners.map((w, k) => `<tr><td>🏁 ${k + 1}</td><td>${esc(w.name)}</td><td>${esc(w.team)}</td><td>${a.lines}+</td></tr>`).join('')}
+        <table><tr><th>순위</th><th>이름</th><th>팀</th><th>줄</th></tr>${winners.map((w, k) => `<tr><td>🚩 ${k + 1}</td><td>${esc(w.name)}</td><td>${esc(w.team)}</td><td>${a.lines}+</td></tr>`).join('')}
         ${near.filter(([pid]) => !winners.find(w => w.pid === pid)).map(([pid, r]) => `<tr class="muted"><td>-</td><td>${esc(players()[pid].name)}</td><td>${esc(players()[pid].team || '')}</td><td>${r.lines}</td></tr>`).join('')}</table>`;
       btns = btn('open', '🎱 빙고 시작', 'primary', ph !== 'ready') + btn('draw', '🎲 단어 뽑기!', 'primary', ph !== 'open' || !left.length) + btn('undo', '↩ 마지막 취소', 'ghost', !called.length);
     }
@@ -210,7 +210,7 @@
         <p class="muted small">상품은 숨겨져 있어요: ${vals(a.prizes).map(p => `${p.from}~${p.to}등 ${esc(p.name)}`).join(' · ') || '없음'}</p>
         <table><tr><th>순위</th><th>이름</th><th>팀</th><th>기록</th><th>오답</th></tr>${rk.slice(0, 12).map(r => `<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.sec.toFixed(2)}초</td><td>${r.miss}</td></tr>`).join('')}</table>`;
       btns = btn('start', `▶ 시작 (${a.duration}초)`, 'primary', ph !== 'ready') + btn('close', '⏹ 즉시 마감', '', ph !== 'open')
-        + btn('oanswer', '👀 정답 공개', 'primary', ph === 'ready' || ph === 'open') + btn('orank', `🏁 순위 공개 (TOP ${N})`, 'primary', ph === 'ready' || ph === 'open')
+        + btn('oanswer', '👀 정답 공개', 'primary', ph === 'ready' || ph === 'open') + btn('orank', `🚩 순위 공개 (TOP ${N})`, 'primary', ph === 'ready' || ph === 'open')
         + btn('oprize', '🎁 깜짝 선물 공개', 'primary', ph !== 'rank' && ph !== 'prize');
     }
     if (a.type === 'thanks') {

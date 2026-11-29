@@ -112,7 +112,7 @@
     if (mode === 'score') rows = Core.teamStandings(D, idx).map(t => ({ team: t.team, rank: t.rank, v: `${t.pts}<small style="font-size:1.6vh;color:#9aa0d0"> 점</small>` }));
     else { const cnt = {}; Object.values(players()).forEach(p => { cnt[p.team] = (cnt[p.team] || 0) + 1; }); rows = teams.map(t => ({ team: t, v: `${cnt[t] || 0}<small style="font-size:1.6vh;color:#9aa0d0"> 명</small>` })); }
     const key = JSON.stringify([mode, rows]); if (key === teamsKey) return; teamsKey = key;
-    el.innerHTML = (mode === 'score' ? '<div class="tchip" style="--c:#ffcc4d;border:0;background:transparent;color:#ffe08a">🏁 팀전</div>' : '') + rows.map(r => `<div class="tchip ${mode === 'score' && r.rank === 1 ? 'first' : ''}" style="--c:${tc(r.team)}">
+    el.innerHTML = (mode === 'score' ? '<div class="tchip" style="--c:#ffcc4d;border:0;background:transparent;color:#ffe08a">🚩 팀전</div>' : '') + rows.map(r => `<div class="tchip ${mode === 'score' && r.rank === 1 ? 'first' : ''}" style="--c:${tc(r.team)}">
       ${mode === 'score' ? `<span class="rk">${r.rank}위</span>` : ''}<span class="em">${Core.teamEmoji(teams, r.team)}</span>${esc(r.team)} <b>${r.v}</b></div>`).join('');
   }
 
@@ -359,7 +359,7 @@
     if (ph === 'answer') return view('od-a' + idx, '', () => `${lab}<div class="headline">정답은 '${esc(act.base)}' 사이에 숨은 <b class="gold">'${esc(act.odd)}'</b>!</div>${grid(true)}<div class="sub" style="margin-top:2vh">찾은 사람 <b style="color:#fff">${rk.length}명</b></div>`, () => cue('oda' + idx, 'ding'));
     if (ph === 'rank') {
       const top = rk.slice(0, N);
-      return view('od-k' + idx, '', () => `${lab}<div class="headline" style="font-size:4.2vh;margin-bottom:1.6vh">🏁 가장 빨리 찾은 TOP ${N}</div>
+      return view('od-k' + idx, '', () => `${lab}<div class="headline" style="font-size:4.2vh;margin-bottom:1.6vh">🚩 가장 빨리 찾은 TOP ${N}</div>
         <div class="odd-rank" style="grid-template-columns:repeat(${top.length > 30 ? 5 : top.length > 15 ? 3 : 2},1fr)">${top.map((r, k) => `<div style="animation-delay:${Math.min(3, k * .05)}s"><b>${r.rank}</b><span>${esc(r.name)}</span><em>${r.sec.toFixed(2)}s</em></div>`).join('')}</div>`,
         () => once('odk' + idx, () => { sfx('harp'); sfx('whoosh'); }));
     }
@@ -418,7 +418,7 @@
         <div class="reveal-grid ${last ? 'solo' : ''}"><div>${barsHTML(opts.map((o, i) => ({ label: o, k: act.ox ? '' : OPT_KEYS[i], color: COLORS[i % COLORS.length] })))}
           ${teams.length ? `<div class="glass panel tbars" style="margin-top:2.6vh"><h3>🎯 팀별 정답률</h3>${barsHTML(teams.map(t => ({ label: `${Core.teamEmoji(teams, t)} ${t}`, color: tc(t) })))}</div>` : ''}</div>
           ${last ? '' : `<div class="glass panel"><h3>🏆 ${blk ? '중간 순위 TOP 10' : '누적 TOP 5'}</h3><ol class="lb ${blk ? 'lb10' : ''}" id="qTop"></ol></div>`}</div>
-          ${last ? '<div class="sub" style="margin-top:3vh;font-size:3vh">🏁 마지막 문제였어요! 순위는 결과 발표에서 공개됩니다</div>' : ''}`,
+          ${last ? '<div class="sub" style="margin-top:3vh;font-size:3vh">🚩 마지막 문제였어요! 순위는 결과 발표에서 공개됩니다</div>' : ''}`,
         () => {
           updateBars(main.querySelector('.reveal-grid > div'), c, { correct: act.answer });
           const tb = main.querySelector('.tbars'); if (tb) updateBars(tb, tAcc, { fmt: v => v + '%' });
@@ -476,7 +476,7 @@
     if (winners.length >= need) return vBingoResult(idx, act, winners, need);
     view('b' + idx, JSON.stringify([called, winners.map(w => w.pid), ph]), () => `${label(`🎱 ${esc(act.title)} · ${act.size}×${act.size} · ${act.lines}줄 완성`)}
       <div class="bingo-grid"><div class="ball-wrap"><div class="ball" id="ball"></div><div class="hist" id="hist"></div></div>
-      <div class="glass panel"><h3>🏁 빙고 완성 순서 <span id="bwN" style="color:#fff"></span></h3><ol class="lb" id="bw"></ol></div></div>`,
+      <div class="glass panel"><h3>🚩 빙고 완성 순서 <span id="bwN" style="color:#fff"></span></h3><ol class="lb" id="bw"></ol></div></div>`,
       first => {
         const ball = document.getElementById('ball'); const last = called[called.length - 1];
         const prev = lastCalled[idx]; lastCalled[idx] = called.length;
@@ -551,7 +551,7 @@
       const medal = r => vals(r.medals).length ? ` · 🥇${r.medals[0]} 🥈${r.medals[1]}` : '';
       const items = rows.map(r => ({ title: r.team, emoji: Core.teamEmoji(teams, r.team), rank: r.rank, sub: `<span style="color:${tc(r.team)}">팀전 ${r.pts}점${medal(r)}</span>`, prize: Core.prizeFor(act, r.rank) }));
       const tieNote = rows.some(r => r.tieBroken) ? '<div class="sub" style="margin-top:1.6vh;font-size:2vh">⚖️ 동점 팀은 팀 게임 1등 횟수 → 2등 횟수 → 마지막 게임 순위로 결정했습니다</div>' : '';
-      return view('rt' + idx + snap.at, '', () => `${label('🏁 ' + esc(act.title))}${podium(items.slice(0, 3))}${extraRanks(items.slice(3), 4)}${tieNote}`,
+      return view('rt' + idx + snap.at, '', () => `${label('🚩 ' + esc(act.title))}${podium(items.slice(0, 3))}${extraRanks(items.slice(3), 4)}${tieNote}`,
         () => once('rankt' + idx + snap.at, () => { sfx('drumroll', 1.2); setTimeout(() => { confetti(260); sfx('airhorn'); setTimeout(() => sfx('victory'), 900); sfx('cheer'); setTimeout(() => confetti(180), 1000); }, 1300); }));
     }
     if (act.king) {
@@ -631,7 +631,7 @@
     const top = (stage === 'count') ? `<div class="go-overlay" id="rcd">${Math.ceil((w.start - now) / 1000)}</div>`
       : stage === 'go' ? `<div class="race-time">⏱️ <span data-deadline="${w.end}" data-total="${act.duration * 1000}">${act.duration}</span>초</div>`
       : stage === 'ready' ? `<div class="sub" style="margin-bottom:3vh">시작하면 휴대폰의 <b style="color:var(--gold)">TAP 버튼을 연타!</b> ${teams.length ? '팀원 1인당 평균 탭 수로 승부합니다' : ''}</div>`
-      : stage === 'reveal' ? '' : `<div class="race-time" style="font-size:5vh">🏁 종료! 결과 집계 중...</div>`;
+      : stage === 'reveal' ? '' : `<div class="race-time" style="font-size:5vh">🚩 종료! 결과 집계 중...</div>`;
     view('race' + idx + stage + (stage === 'count' ? Math.ceil((w.start - now) / 1000) : ''), JSON.stringify(lanes.map(l => [l.v, l.n])), () => `${label(teams.length ? '⚡ 팀 대항 탭 레이스' : '⚡ 탭 레이스')}<div class="headline" style="margin-bottom:2vh">${esc(act.title)}</div>${top}
       <div class="track">${lanes.map(l => `<div class="lane ${stage === 'go' ? 'go' : ''}" data-id="${esc(l.id)}" style="--c:${l.color}"><div class="nm">${esc(l.name)}</div>
         <div class="road"><div class="trail"></div><div class="runner">${l.emoji}</div></div><div class="v"></div></div>`).join('')}</div>

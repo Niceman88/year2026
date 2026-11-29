@@ -261,3 +261,4 @@ body.screen .demo-banner{opacity:.6}
 .sh-p.first .sh-r{font-size:4.4vh}
 .gm-p:not(:first-child) .prize-card,.sh-p:not(.first) .prize-card{zoom:.78}
 .snd-btn{left:50%;bottom:auto;top:2.2vh;transform:translateX(-50%)}
+.sec-desc{text-wrap:balance;word-break:keep-all}

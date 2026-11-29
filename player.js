@@ -424,7 +424,7 @@
   // ---------- 순위 (개인 / 팀) ----------
   function vRank(idx, act, st) {
     const snap = st.shown ? st.snap : null;
-    if (!snap) return view('rank-wait' + idx, `<div class="card hero"><div class="tag">${esc(act.title)}</div><div class="emoji">🏁</div><h1 style="color:var(--gold)">${esc(act.desc || '여기까지!')}</h1><p class="muted pulse">잠시 후 결과를 발표합니다</p></div>`);
+    if (!snap) return view('rank-wait' + idx, `<div class="card hero"><div class="tag">${esc(act.title)}</div><div class="emoji">🚩</div><h1 style="color:var(--gold)">${esc(act.desc || '여기까지!')}</h1><p class="muted pulse">잠시 후 결과를 발표합니다</p></div>`);
     if (act.scope === 'team') {
       const rows = vals(snap.team); const me = rows.find(r => r.team === S.me.team);
       const prize = me ? Core.prizeFor(act, me.rank) : null;
