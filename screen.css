@@ -235,3 +235,29 @@ body.screen .demo-banner{opacity:.6}
 .king-sub{font-size:3.4vh;font-weight:700;margin-top:1vh;color:#ffffffd8;animation:enter .8s 1s both}
 .king-msg{font-size:3vh;margin-top:3vh;color:#ffe08a;animation:enter .8s 1.4s both}
 @keyframes kingDrop{0%{transform:translateY(-60vh) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+.join-url{display:inline-flex;align-items:center;gap:2vw;margin:3.2vh auto 0;padding:2.2vh 3.4vw;border-radius:2.4vh;border:.3vh solid #ffd54a88;box-shadow:0 0 5vh #ffc93c33}
+.ju-label{font-size:2.8vh;font-weight:800;color:#ffffffc0;white-space:nowrap}
+.ju-url{font-size:6.4vh;font-weight:900;color:var(--gold);letter-spacing:.02em;word-break:break-all}
+.join-steps{padding:2.6vh 2.6vw;text-align:left;display:flex;flex-direction:column;gap:1.5vh;max-width:62vw}
+.js-row{display:flex;align-items:center;gap:1.4vw;font-size:2.7vh;font-weight:600;color:#ffffffe0}
+.js-row b{flex:none;width:4.6vh;height:4.6vh;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffd54a,#ff9f1c);color:#2a1600;font-size:2.5vh}
+.js-row:last-child{font-size:2.3vh;color:#ffffffa8}
+.js-row:last-child b{background:none;font-size:3vh}
+.js-row em{font-style:normal;color:#ffe08a;font-weight:800}
+/* 자동 맞춤 */
+.sc-main{justify-content:safe center;overflow:hidden}
+.sc-main>*{zoom:var(--fit,1)}
+.headline,.hero-title,.sub,.q-text,.king-name,.label{text-wrap:balance;word-break:keep-all}
+.wtop{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1.2vh 1vw;margin-top:2vh}
+.wtop:empty{display:none}
+.wt-h{font-size:2.4vh;font-weight:800;color:#ffe08a;margin-right:.6vw}
+.wt{display:inline-flex;align-items:center;gap:.8vw;padding:1vh 1.4vw;border-radius:99px;background:linear-gradient(135deg,#ffffff1c,#ffffff0a);border:1px solid #ffd54a77;font-size:3.2vh;font-weight:900;animation:winpop .6s both}
+.wt b{display:grid;place-items:center;width:3.6vh;height:3.6vh;border-radius:50%;background:linear-gradient(135deg,#ffd54a,#ff9f1c);color:#2a1600;font-size:2vh}
+.wt i{font-style:normal;font-size:2vh;color:#ffffffa0;font-weight:700}
+.sh-row{display:flex;justify-content:center;align-items:flex-end;gap:3vw;margin-top:3vh}
+.sh-p{display:flex;flex-direction:column;align-items:center;gap:1.4vh;animation:winpop .8s both}
+.sh-p.first{margin-bottom:5vh}
+.sh-r{font-size:3.4vh;font-weight:900;color:#ffe08a}
+.sh-p.first .sh-r{font-size:4.4vh}
+.gm-p:not(:first-child) .prize-card,.sh-p:not(.first) .prize-card{zoom:.78}
+.snd-btn{left:50%;bottom:auto;top:2.2vh;transform:translateX(-50%)}

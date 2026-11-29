@@ -93,7 +93,8 @@
     document.getElementById('sSfx').onclick = () => setSnd({ sfx: !snd.sfx });
     document.getElementById('sVol').onchange = e => setSnd({ vol: +e.target.value / 100 });
     document.querySelectorAll('#top [data-s]').forEach(b => b.onclick = () => {
-      if (b.dataset.s === 'ended' && !confirm('행사를 종료할까요? 참가자 화면이 종료 화면으로 바뀝니다.')) return;
+      if (b.dataset.s === 'ended' && !confirm('행사를 종료할까요? 참가자 화면이 종료 화면으로 바뀌고, 당첨자 휴대폰에 각자의 수상 내역이 나옵니다.')) return;
+      if (b.dataset.s === 'ended') { const aw = Core.buildAwards(D); B.update('', { awards: aw.byPid, teamAwards: aw.byTeam, 'meta/status': 'ended' }); return; }
       B.set('meta/status', b.dataset.s);
     });
   }
@@ -196,6 +197,11 @@
         <p>${vals(a.prizes).map(p => `${p.from}${p.to !== p.from ? '~' + p.to : ''}등 <b>${esc(p.name)}</b>`).join(' · ') || '<span class="muted">상품 없음</span>'}</p>
         <p class="muted small">${st.prize ? '✅ 상품이 공개된 상태입니다.' : '🎁 상품은 아직 숨겨져 있어요. 버튼을 누르면 대형 화면과 폰에 공개됩니다.'}</p>`;
       btns = btn('gprize', st.prize ? '🙈 상품 다시 숨기기' : '🎁 상품 공개', st.prize ? 'ghost' : 'primary');
+    }
+    if (a.type === 'showcase') {
+      body = `<p class="muted">상품 소개 화면입니다. 버튼을 누르면 대형 화면에 상품이 하나씩 등장하고 폰에도 공개됩니다.</p>
+        <p>${vals(a.prizes).map(p => `${p.from}${p.to !== p.from ? '~' + p.to : ''}등 <b>${esc(p.name)}</b>`).join(' · ') || '<span class="muted">상품 줄이 없어요</span>'}</p>`;
+      btns = btn('gprize', st.prize ? '🙈 다시 숨기기' : '🎁 상품 공개', st.prize ? 'ghost' : 'primary');
     }
     if (a.type === 'oddone') {
       const rk = Core.oddRanking(D, i); const N = Core.maxPrizeRank(a) || 50; const w = (st.openedAt || 0) + a.duration * 1000;

@@ -260,7 +260,7 @@ window.Core = (function () {
   // 세션 소개용 자동 정보: 이번 순서 목록, 규칙 안내, 상품 목록
   function sectionInfo(content, idx) {
     const acts = vals(content && content.activities); const r = sectionRange(acts, idx);
-    const list = acts.slice(r.start, r.end).map((a, k) => ({ a, i: r.start + k })).filter(x => x.a.type !== 'section' && !x.a.hidden);
+    const list = acts.slice(r.start, r.end).map((a, k) => ({ a, i: r.start + k })).filter(x => x.a.type !== 'section' && x.a.type !== 'showcase' && !x.a.hidden);
     const has = t => list.some(x => x.a.type === t);
     const tg = list.filter(x => isTeamGame(x.a)).length;
     const rules = [];
@@ -276,7 +276,7 @@ window.Core = (function () {
     const prizes = [];
     list.forEach(({ a }) => {
       if (a.type === 'thanks' && !a.hidePrize && vals(a.prizes).length) vals(a.prizes).forEach(p => prizes.push({ label: `감사 ${p.from}${p.to !== p.from ? '~' + p.to : ''}등`, prize: p }));
-      if ((a.type === 'rank' && a.scope !== 'block' || a.type === 'bingo') && vals(a.prizes).length) vals(a.prizes).forEach(p => prizes.push({ label: `${a.type === 'bingo' ? '빙고 ' : a.scope === 'team' ? '팀 ' : ''}${p.from}${p.to !== p.from ? '~' + p.to : ''}등`, prize: p }));
+      if ((a.type === 'rank' && a.scope !== 'block' || a.type === 'bingo') && !a.hidePrize && vals(a.prizes).length) vals(a.prizes).forEach(p => prizes.push({ label: `${a.type === 'bingo' ? '빙고 ' : a.scope === 'team' ? '팀 ' : ''}${p.from}${p.to !== p.from ? '~' + p.to : ''}등`, prize: p }));
       if (a.type === 'lottery') { const p = vals(a.prizes)[0] || { name: a.title }; prizes.push({ label: `추첨 ${a.count}명`, prize: p }); }
     });
     const no = acts.slice(0, (r.idx < 0 ? 0 : r.idx) + 1).filter(a => a.type === 'section').length;
@@ -407,19 +407,32 @@ window.Core = (function () {
     acts.forEach((a, i) => {
       const st = (D.state || {})[i] || {};
       if (a.type === 'rank' && st.snap && st.shown && vals(a.prizes).length) {
-        if (a.scope === 'team') vals(st.snap.team).forEach(r => { const p = prizeFor(a, r.rank); if (p) out.push({ act: a.title, rank: r.rank, name: r.team + ' (팀)', team: r.team, prize: p.name }); });
-        else vals(st.snap.indiv).forEach(r => { const p = prizeFor(a, r.rank); if (p) out.push({ act: a.title, rank: r.rank, name: r.name, team: r.team, prize: p.name }); });
+        if (a.scope === 'team') vals(st.snap.team).forEach(r => { const p = prizeFor(a, r.rank); if (p) out.push({ act: a.title, rank: r.rank, name: r.team + ' (팀)', team: r.team, isTeam: 1, prize: p.name, img: p.img || '' }); });
+        else vals(st.snap.indiv).forEach(r => { const p = prizeFor(a, r.rank); if (p) out.push({ act: a.title, rank: r.rank, pid: r.pid, name: r.name, team: r.team, prize: p.name, img: p.img || '' }); });
       }
-      if (a.type === 'bingo' && vals(a.prizes).length) bingoWinners(D, i, a).forEach((w, k) => { const p = prizeFor(a, k + 1); if (p) out.push({ act: a.title, rank: k + 1, name: w.name, team: w.team, prize: p.name }); });
-      if (a.type === 'oddone' && st.phase === 'prize' && vals(a.prizes).length) oddRanking(D, i).forEach(r => { const p = prizeFor(a, r.rank); if (p) out.push({ act: a.title, rank: r.rank, name: r.name, team: r.team, prize: p.name }); });
-      if (a.type === 'thanks' && st.res && vals(a.prizes).length) vals(st.res).forEach(r => { const p = prizeFor(a, r.rank); if (p) out.push({ act: a.title, rank: r.rank, name: r.name, team: r.team, prize: p.name }); });
-      if (a.type === 'lottery' && st.phase === 'spin') vals(st.winners).forEach((pid, k) => { const p = prizeFor(a, k + 1); out.push({ act: a.title, rank: '당첨', name: (players[pid] || {}).name || '?', team: (players[pid] || {}).team || '', prize: p ? p.name : a.title }); });
+      if (a.type === 'bingo' && vals(a.prizes).length) bingoWinners(D, i, a).forEach((w, k) => { const p = prizeFor(a, k + 1); if (p) out.push({ act: a.title, rank: k + 1, pid: w.pid, name: w.name, team: w.team, prize: p.name, img: p.img || '' }); });
+      if (a.type === 'oddone' && st.phase === 'prize' && vals(a.prizes).length) oddRanking(D, i).forEach(r => { const p = prizeFor(a, r.rank); if (p) out.push({ act: a.title, rank: r.rank, pid: r.pid, name: r.name, team: r.team, prize: p.name, img: p.img || '' }); });
+      if (a.type === 'thanks' && st.res && vals(a.prizes).length) vals(st.res).forEach(r => { const p = prizeFor(a, r.rank); if (p) out.push({ act: a.title, rank: r.rank, key: r.key || nameKey(r.name), name: r.name, team: r.team, prize: p.name, img: p.img || '' }); });
+      if (a.type === 'lottery' && st.phase === 'spin') vals(st.winners).forEach((pid, k) => { const p = prizeFor(a, k + 1); out.push({ act: a.title, rank: '당첨', pid, name: (players[pid] || {}).name || '?', team: (players[pid] || {}).team || '', prize: p ? p.name : a.title, img: p && p.img || '' }); });
     });
     return out;
   }
 
+  // 종료 화면용 개인별 수상 내역 { pid: [ {act, rank, prize, img} ] }, 팀 수상 { team: [...] }
+  function buildAwards(D) {
+    const players = D.players || {}; const byPid = {}; const byTeam = {};
+    const add = (pid, e) => { (byPid[pid] = byPid[pid] || []).push(e); };
+    prizeList(D).forEach(r => {
+      const e = { act: r.act, rank: r.rank, prize: r.prize, img: r.img || '' };
+      if (r.isTeam) (byTeam[r.team] = byTeam[r.team] || []).push(e);
+      else if (r.pid && players[r.pid]) add(r.pid, e);
+      else if (r.key) Object.entries(players).forEach(([pid, p]) => { if (nameKey(p.name) === r.key && (!r.team || (p.team || '') === r.team)) add(pid, e); });
+    });
+    return { byPid, byTeam };
+  }
+
   // ---------- 콘텐츠 해석 ----------
-  const TYPE_NAMES = { agenda: '목차', game: '게임', oddone: '다른 글자 찾기', section: '세션', thanks: '감사 인사', poll: '투표', quiz: '퀴즈', wordcloud: '워드클라우드', bingo: '빙고', lottery: '추첨', rank: '순위', race: '탭 레이스', teamquiz: '팀 퀴즈', mind: '이심전심', chosung: '초성 퀴즈', timing: '10초 맞추기', reaction: '번개 반응' };
+  const TYPE_NAMES = { showcase: '상품 소개', agenda: '목차', game: '게임', oddone: '다른 글자 찾기', section: '세션', thanks: '감사 인사', poll: '투표', quiz: '퀴즈', wordcloud: '워드클라우드', bingo: '빙고', lottery: '추첨', rank: '순위', race: '탭 레이스', teamquiz: '팀 퀴즈', mind: '이심전심', chosung: '초성 퀴즈', timing: '10초 맞추기', reaction: '번개 반응' };
   const typeName = a => a.type === 'rank' && a.scope === 'block' ? '게임 결과' : a.type === 'rank' && a.scope === 'team' ? '팀 순위' : a.type === 'timing' ? `${a.target}초 맞추기` : TYPE_NAMES[a.type];
   const splitList = s => s.split(/[,，、\n]/).map(x => x.trim()).filter(Boolean);
   function parseContent(text) {
@@ -435,8 +448,9 @@ window.Core = (function () {
         return;
       }
       if (!cur) {
-        const kv = line.match(/^(제목|팀)\s*[:：]\s*(.*)$/);
-        if (!kv) errors.push(`${ln}행: 첫 활동([투표] 등) 앞에는 "제목:" 또는 "팀:"만 쓸 수 있어요`);
+        const kv = line.match(/^(제목|팀|접속주소)\s*[:：]\s*(.*)$/);
+        if (!kv) errors.push(`${ln}행: 첫 활동([투표] 등) 앞에는 "제목:", "팀:", "접속주소:"만 쓸 수 있어요`);
+        else if (kv[1] === '접속주소') out.joinUrl = kv[2].trim();
         else if (kv[1] === '제목') out.title = kv[2].trim() || out.title;
         else out.teams = [...new Set(splitList(kv[2]))];
         return;
@@ -456,6 +470,7 @@ window.Core = (function () {
     if (/^(세션|섹션|파트)$/.test(kind)) { a.type = 'section'; a.desc = []; }
     else if (/^(목차|오늘의순서|순서)$/.test(kind)) a.type = 'agenda';
     else if (/^게임$/.test(kind)) a.type = 'game';
+    else if (/^(상품소개|상품)$/.test(kind)) a.type = 'showcase';
     else if (/^게임결과$/.test(kind)) { a.type = 'rank'; a.scope = 'block'; }
     else if (/^(다른글자찾기|글자찾기|몸풀기)$/.test(kind)) { a.type = 'oddone'; a.duration = num(/(\d+)\s*초/) || 30; a.cols = 6; a.rows = 8; a.base = '곰'; a.odd = '공'; }
     else if (/^투표$/.test(kind)) a.type = 'poll';
@@ -544,7 +559,7 @@ window.Core = (function () {
     if (!a.title) a.title = typeName(a);
   }
 
-  return { DEMO, EVENT, ROOT, TS, B, vals, esc, hash, rng, shuffle, newId, pageUrl, bingoBoard, bingoLines, bingoWinners, quizPoints, SCORING,
+  return { buildAwards, DEMO, EVENT, ROOT, TS, B, vals, esc, hash, rng, shuffle, newId, pageUrl, bingoBoard, bingoLines, bingoWinners, quizPoints, SCORING,
     TEAM_GAMES, isTeamGame, RACE_COUNTDOWN, gameWindow, raceWindow, teamGame, teamGamePoints, teamStandings, hasTeamPoints, chosungOk,
     teamColor, teamEmoji, TEAM_COLORS, totals, ranking, prizeFor, maxPrizeRank, rankSnapshot, prizeList, sectionRange, inSection, blockRange, inScope, isLastQuizInBlock, oddRanking, oddBoard, quizRanking, sectionScore, sectionInfo, nameKey, thanksAgg, thanksResult, parseContent, TYPE_NAMES, typeName };
 })();

@@ -46,7 +46,7 @@ window.Prize = (function () {
     const k = kindOf(prize.name); const [c1, c2] = GRAD[k]; const amt = amountOf(prize.name);
     const img = prize.img && /^(https:\/\/|[\w\-./]+\.(png|jpe?g|webp|gif|svg)$)/i.test(prize.img) && !/^\.\./.test(prize.img) ? prize.img : '';
     return `<div class="prize-card pc-${size}" style="--p1:${c1};--p2:${c2}"><div class="pc-art">${img ? `<img src="${esc(img)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span style="display:none;width:100%;height:100%">${ART[k]}</span>` : ART[k]}</div>
-      ${amt ? `<div class="pc-amt">${esc(amt)}</div>` : ''}${prize.name.replace(/\s+/g, '') !== amt ? `<div class="pc-name">${esc(prize.name)}</div>` : ''}</div>`;
+      ${amt ? `<div class="pc-amt">${esc(amt)}</div>` : ''}${(() => { const rest = amt ? String(prize.name).replace(/\d[\d,.]*\s*(만\s*)?원/, ' ').replace(/\s+/g, ' ').trim() : prize.name; return rest ? `<div class="pc-name">${esc(rest)}</div>` : ''; })()}</div>`;
   }
   return { card, kindOf };
 })();

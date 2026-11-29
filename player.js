@@ -9,6 +9,7 @@
   // 데모 모드에서는 탭마다 다른 참가자가 되도록 sessionStorage 사용
   const store = DEMO ? sessionStorage : localStorage;
   let pid = store.getItem(PIDK);
+  var booted = false;
   const S = { meta: null, content: null, state: {}, me: null, points: {}, myAns: null, ready: {} };
   const OPT_KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
   let lastKey = '', ansUnsub = null, ansIdx = null, meUnsub = null;
@@ -21,10 +22,37 @@
   watchMe();
   setInterval(tick, 200);
 
+  // ---------- 화면 유지 · 이어하기 ----------
+  // 1) 행사 중 화면 꺼짐 방지 (지원 브라우저: 안드로이드 크롬, iOS 16.4+ 사파리 등)
+  let wakeLock = null;
+  async function keepAwake() {
+    try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) { wakeLock = null; }
+  }
+  ['pointerdown', 'touchend', 'click'].forEach(ev => addEventListener(ev, keepAwake, { passive: true }));
+  // 2) 화면을 껐다 켜거나 다른 앱에 갔다 오면: 연결을 다시 깨우고 최신 상태로 다시 그리기
+  function resume() {
+    if (document.visibilityState !== 'visible') return;
+    try { if (!DEMO && window.firebase && firebase.database) firebase.database().goOnline(); } catch (e) { }
+    keepAwake(); setTimeout(() => { try { lastKey = ''; render(); } catch (e) { } }, 0);
+  }
+  document.addEventListener('visibilitychange', resume);
+  addEventListener('pageshow', resume); addEventListener('focus', resume); addEventListener('online', resume);
+  // 3) 연결이 끊기면 상단에 안내 (자동으로 다시 연결됨)
+  const netBar = document.createElement('div'); netBar.className = 'net-bar'; netBar.textContent = '📶 연결이 잠시 끊겼어요 · 자동으로 다시 연결하는 중...'; document.body.appendChild(netBar);
+  let netTimer = null;
+  if (B.onConnected) B.onConnected(ok => {
+    clearTimeout(netTimer);
+    if (ok) { netBar.classList.remove('show'); resume(); }
+    else netTimer = setTimeout(() => netBar.classList.add('show'), 2500);
+  });
+
   function watchMe() {
     if (meUnsub) meUnsub();
     if (!pid) return;
-    meUnsub = B.on('players/' + pid, v => { S.me = v; S.ready.me = 1; render(); });
+    const u1 = B.on('players/' + pid, v => { S.me = v; S.ready.me = 1; render(); });
+    const u2 = B.on('awards/' + pid, v => { S.awards = v || null; render(); });
+    const u3 = B.on('teamAwards', v => { S.teamAwards = v || {}; render(); });
+    meUnsub = () => { u1(); u2(); u3(); };
     B.presence('online/' + pid, true);
   }
   function subAnswer() {
@@ -34,7 +62,7 @@
     ansIdx = idx; S.myAns = null; S.ready.ans = 0;
     if (pid && idx >= 0) ansUnsub = B.on(`answers/${idx}/${pid}`, v => { S.myAns = v; S.ready.ans = 1; render(); });
   }
-  const cur = () => (S.meta && S.meta.current != null ? S.meta.current : -1);
+  function cur() { return S.meta && S.meta.current != null ? S.meta.current : -1; }
   const acts = () => vals(S.content && S.content.activities);
   const myTotal = () => Core.sectionScore(S.content, S.points, pid, cur(), 'block');
 
@@ -44,6 +72,7 @@
   }
 
   function render() {
+    if (!booted) return;
     if (!S.ready.meta || !S.ready.content) return;
     const title = (S.content && S.content.title) || '연말 행사';
     document.title = title;
@@ -52,15 +81,26 @@
     hdr.innerHTML = joined ? `<span><b>${esc(S.me.name)}</b>${S.me.team ? ' · ' + esc(S.me.team) : ''}</span><span class="score">${myTotal().toLocaleString()}점</span>` : `<span>${esc(title)}</span><span></span>`;
 
     if (status === 'waiting' || !S.content) return view('wait', `<div class="card hero"><div class="emoji">🎄</div><h1>${esc(title)}</h1><p class="muted">행사가 곧 시작됩니다.<br>진행자가 시작하면 이 화면이 자동으로 바뀌어요.<br>창을 닫지 말고 기다려 주세요!</p><div class="pulse muted small" style="margin-top:20px">● 대기 중</div></div>`);
-    if (status === 'ended') return view('end', `<div class="card hero"><div class="emoji">🎉</div><h1>함께해 주셔서 감사합니다!</h1><p class="muted">2027년에도 One Team으로 함께해요 💪</p></div>`);
+    if (status === 'ended') {
+      const mine = vals(S.awards); const team = S.me && S.me.team ? vals((S.teamAwards || {})[S.me.team]) : [];
+      const rk = r => typeof r === 'number' ? r + '등' : r;
+      const item = e => `<div class="aw"><div class="aw-h"><span class="tag">${esc(e.act)}</span><b>${esc(rk(e.rank))}</b></div>${Prize.card({ name: e.prize, img: e.img }, 'md')}</div>`;
+      return view('end' + JSON.stringify([mine, team]), (mine.length || team.length)
+        ? `<div class="card congrats"><div class="burst">🏅</div><h1 class="result-good">${esc(S.me ? S.me.name : '')}님의 수상 내역</h1>
+            ${mine.length ? `<p class="muted">축하합니다! 오늘 ${mine.length}개의 상을 받았어요</p>${mine.map(item).join('')}` : ''}
+            ${team.length ? `<p class="muted" style="margin-top:16px">👥 우리 팀(${esc(S.me.team)}) 수상</p>${team.map(item).join('')}` : ''}
+            <p class="muted small" style="margin-top:12px">진행자 안내에 따라 수령해 주세요 · 이 화면은 다시 접속해도 볼 수 있어요</p></div>
+          <div class="card hero"><h1>함께해 주셔서 감사합니다!</h1><p class="muted">2027년에도 One Team으로 함께해요 💪</p></div>`
+        : `<div class="card hero"><div class="emoji">🎉</div><h1>함께해 주셔서 감사합니다!</h1><p class="muted">2027년에도 One Team으로 함께해요 💪</p></div>`);
+    }
     if (pid && !S.ready.me) return;
     if (!joined) return view('join', joinHTML(), bindJoin);
 
     const idx = cur(); const act = acts()[idx];
     if (!act) return view('idle', `<div class="card hero"><div class="emoji">⏳</div><h1>잠시만 기다려 주세요</h1><p class="muted">곧 다음 순서가 시작됩니다.</p></div>`);
-    if (pid && S.ready.ans === 0 && !['rank', 'lottery', 'bingo', 'race', 'section', 'agenda', 'game'].includes(act.type)) return;
+    if (pid && S.ready.ans === 0 && !['rank', 'lottery', 'bingo', 'race', 'section', 'agenda', 'game', 'showcase'].includes(act.type)) return;
     const st = S.state[idx] || {};
-    const fn = { agenda: vAgenda, game: vGame, oddone: vOdd, section: vSection, thanks: vThanks, poll: vPoll, quiz: vQuiz, wordcloud: vCloud, bingo: vBingo, lottery: vLottery, rank: vRank, race: vRace, teamquiz: vTeamQuiz, mind: vMind, chosung: vChosung, timing: vTiming, reaction: vReaction }[act.type];
+    const fn = { showcase: vShowcase, agenda: vAgenda, game: vGame, oddone: vOdd, section: vSection, thanks: vThanks, poll: vPoll, quiz: vQuiz, wordcloud: vCloud, bingo: vBingo, lottery: vLottery, rank: vRank, race: vRace, teamquiz: vTeamQuiz, mind: vMind, chosung: vChosung, timing: vTiming, reaction: vReaction }[act.type];
     if (fn) fn(idx, act, st);
   }
   function tick() {
@@ -83,6 +123,7 @@
   }
   function bindJoin() {
     const go = document.getElementById('jGo');
+    document.querySelectorAll('#jName,#jTeam').forEach(el => el && el.addEventListener('input', () => { if (go.dataset.force) { delete go.dataset.force; go.textContent = '입장하기'; } }));
     const submit = async () => {
       const name = document.getElementById('jName').value.trim().slice(0, 20);
       const tEl = document.getElementById('jTeam'); const team = tEl ? tEl.value : '';
@@ -94,7 +135,7 @@
         const [players, online] = await Promise.all([B.get('players'), B.get('online')]);
         let id = null;
         for (const [k, p] of Object.entries(players || {})) if (p.name === name && (p.team || '') === team) { id = k; break; }
-        if (id && online && online[id] && id !== pid) { err.textContent = '같은 이름·팀이 이미 접속해 있어요. 이름 뒤에 구분자를 붙여 주세요 (예: 홍길동B)'; go.disabled = false; return; }
+        if (id && online && online[id] && id !== pid && !go.dataset.force) { err.innerHTML = '같은 이름·팀으로 접속 중인 기록이 있어요.<br>휴대폰을 바꿨거나 다시 들어온 <b>본인이면</b> 아래 버튼을 한 번 더 눌러 이어서 하세요.<br>다른 사람이면 이름 뒤에 구분자를 붙여 주세요 (예: 홍길동B)'; go.dataset.force = 1; go.textContent = '본인이에요 · 이어서 하기'; go.disabled = false; return; }
         if (!id) { id = pid || Core.newId(); await B.set('players/' + id, { name, team, joinedAt: TS }); }
         pid = id; store.setItem(PIDK, pid); S.ready.me = 0; lastKey = ''; ansIdx = null;
         watchMe(); subAnswer();
@@ -170,6 +211,11 @@
   function vAgenda(idx, act) {
     const secs = acts().filter(a => a.type === 'section');
     view('ag' + idx, `<div class="card"><div class="tag">📋 ${esc(act.title || '오늘의 순서')}</div><ol class="lb">${secs.map((s, k) => `<li><span class="r">${k + 1}</span><span class="n"><b>${esc(s.title.replace(/^[^\wㄱ-힣]*\d+\.\s*/, '').replace(/^\d+\.\s*/, ''))}</b><br><span class="muted small">${esc(s.sub || '')}</span></span></li>`).join('')}</ol></div>`);
+  }
+  function vShowcase(idx, act, st) {
+    const shown = !!st.prize;
+    view('sh' + idx + shown, `<div class="card hero"><div class="tag">🎁 상품 소개</div><h1 style="color:var(--gold)">${esc(act.title.replace(/^🎁\s*/, ''))}</h1>${act.desc ? `<p class="muted">${esc(act.desc)}</p>` : ''}
+      ${shown ? vals(act.prizes).map(p => `<div style="margin-top:14px"><div class="tag">${p.from}${p.to !== p.from ? '~' + p.to : ''}등</div>${Prize.card(p, 'md')}</div>`).join('') : '<p class="pulse">🎁 상품이 곧 공개됩니다!</p>'}</div>`);
   }
   function vGame(idx, act, st) {
     const shown = !!st.prize;
@@ -284,6 +330,8 @@
         const inp = document.getElementById('wIn'); if (!inp) return;
         const send = () => {
           const w = inp.value.trim().replace(/\s+/g, ' ').slice(0, 15); if (!w) return;
+          const key = x => String(x).toLowerCase().replace(/[\s.,!?~·'"]/g, '');
+          if (mine.some(m => key(m) === key(w))) { inp.value = ''; inp.placeholder = '이미 보낸 단어예요! 다른 단어를 입력해 주세요'; inp.classList.add('shake'); setTimeout(() => inp.classList.remove('shake'), 500); return; }
           B.set(`answers/${idx}/${pid}`, { w: [...mine, w].slice(0, MAX), at: TS }); inp.value = '';
         };
         document.getElementById('wGo').onclick = send;
@@ -335,7 +383,9 @@
     const ph = st.phase || 'ready';
     const teams = vals(S.content.teams); const myTeam = S.me.team || '';
     const color = Core.teamColor(teams, myTeam);
-    if (race.idx !== idx || (ph === 'ready')) { if (race.idx !== idx || race.count) { race.idx = idx; race.count = 0; race.sent = 0; } }
+    if (race.idx !== idx || (ph === 'ready')) { if (race.idx !== idx || race.count) { race.idx = idx; race.count = 0; race.sent = 0;
+      // 화면이 꺼졌다 켜지거나 새로고침해도 이미 누른 횟수는 이어서
+      if (ph !== 'ready') B.get(`taps/${idx}/${pid}`).then(v => { if (race.idx === idx && v > race.count) { race.count = v; race.sent = v; const n = document.getElementById('tapN'); if (n) n.textContent = v; } }); } }
     const w = Core.raceWindow(act, st); const now = B.now();
     const stage = ph === 'open' ? (now < w.start ? 'count' : now < w.end ? 'go' : 'end') : ph;
     const key = JSON.stringify(['race', idx, stage, stage === 'count' ? Math.ceil((w.start - now) / 1000) : 0, st.result ? 1 : 0]);
@@ -475,7 +525,8 @@
   const rx = { idx: null, times: [], goAt: 0, t: null, state: 'idle' };
   function vReaction(idx, act, st) {
     const ph = st.phase || 'ready'; const mine = S.myAns && S.myAns.ms != null ? S.myAns : null;
-    if (rx.idx !== idx) { rx.idx = idx; rx.times = []; rx.state = 'idle'; clearTimeout(rx.t); }
+    const RXK = ROOT + ':rx:' + idx + ':' + (st.openedAt || 0);
+    if (rx.idx !== idx) { rx.idx = idx; rx.times = []; rx.state = 'idle'; clearTimeout(rx.t); try { rx.times = JSON.parse(store.getItem(RXK) || '[]'); } catch (e) { rx.times = []; } }
     const w = Core.gameWindow(act, st); const timeUp = ph === 'open' && B.now() > w.end && !rx.times.length;
     const N = act.rounds || 3;
     const key = JSON.stringify(['rx', idx, ph, !!mine, timeUp, st.result ? 1 : 0]);
@@ -502,7 +553,7 @@
         } else if (rx.state === 'go') {
           const ms = Math.round(performance.now() - rx.goAt);
           if (ms < 100) { rx.state = 'early'; show('early', '<b>너무 빨라요! 😅</b>'); setTimeout(() => idle(), 1100); return; }
-          rx.times.push(Math.min(ms, 1000)); rx.state = 'done';
+          rx.times.push(Math.min(ms, 1000)); rx.state = 'done'; try { store.setItem(RXK, JSON.stringify(rx.times)); } catch (e) { }
           if (rx.times.length >= N) {
             const avg = Math.round(rx.times.reduce((a, b) => a + b, 0) / rx.times.length);
             S.myAns = { ms: avg, r: rx.times.slice() }; B.set(`answers/${idx}/${pid}`, { ms: avg, r: rx.times.slice(), at: TS }); lastKey = ''; render();
@@ -547,4 +598,5 @@
   function waitCard(tag, title, msg) {
     return `<div class="card hero"><div class="tag">${esc(tag)}</div>${title ? `<div class="q-title">${esc(title)}</div>` : '<div class="emoji">⏳</div>'}<p class="muted pulse">${esc(msg)}</p></div>`;
   }
+  booted = true; render();
 })();

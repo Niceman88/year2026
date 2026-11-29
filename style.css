@@ -166,3 +166,8 @@ textarea.editor{min-height:60vh;font-family:ui-monospace,Menlo,Consolas,monospac
 .odd-board button.no{background:var(--red);color:#fff}
 .odd-board button.ok{background:var(--green);color:#08231a}
 .odd-board.frozen{opacity:.45;filter:grayscale(.6)}
+.aw{margin-top:14px;padding:12px;border-radius:14px;background:#ffffff0c;border:1px solid #ffffff1a}
+.aw-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.aw-h b{color:var(--gold);font-size:18px;white-space:nowrap}
+.net-bar{position:fixed;left:0;right:0;top:0;z-index:99;padding:9px 12px;text-align:center;font-size:13px;font-weight:700;background:#ff9f1c;color:#2a1600;transform:translateY(-100%);transition:transform .3s}
+.net-bar.show{transform:none}

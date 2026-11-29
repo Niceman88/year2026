@@ -11,6 +11,32 @@
     <div class="sc-main" id="main"></div><div class="sc-teams" id="teams"></div></div>`;
   if (DEMO) document.body.insertAdjacentHTML('beforeend', '<div class="demo-banner">데모 모드</div>');
   const main = document.getElementById('main');
+  // ---- 화면 비율 맞춤: 어떤 화면(전체화면 16:9, 4:3 프로젝터 등)에서도 글씨가 넘치지 않도록 ----
+  const scEl = app.querySelector('.sc'); const DESIGN_RATIO = 2.0;
+  function fitStage() {
+    const f = Math.min(1, (innerWidth / innerHeight) / DESIGN_RATIO);
+    scEl.style.zoom = f; scEl.style.width = (100 / f) + 'vw'; scEl.style.height = (100 / f) + 'vh';
+    fitOneLine(true); fitMain(true);
+  }
+  // 내용이 세로로 넘치면 자동 축소
+  let mainFit = 1;
+  // 큰 제목은 한 줄에 들어가도록 글자 크기 자동 조절
+  function fitOneLine(force) {
+    main.querySelectorAll('.hero-title,.king-name,.fit1').forEach(el => {
+      if (el.dataset.fitDone && !force) return; el.dataset.fitDone = 1;
+      el.style.whiteSpace = 'nowrap'; el.style.fontSize = '';
+      const base = parseFloat(getComputedStyle(el).fontSize); let fs = base;
+      while (el.scrollWidth > el.clientWidth + 1 && fs > base * .45) { fs *= .95; el.style.fontSize = fs + 'px'; }
+    });
+  }
+  function fitMain(reset) {
+    fitOneLine();
+    if (reset) { mainFit = 1; main.style.setProperty('--fit', 1); }
+    const over = main.scrollHeight / Math.max(1, main.clientHeight);
+    if (over > 1.01) { mainFit = Math.max(.55, mainFit / over * .98); main.style.setProperty('--fit', mainFit.toFixed(3)); }
+  }
+  addEventListener('resize', fitStage); setTimeout(fitStage, 0);
+  setInterval(() => fitMain(false), 400);
   // ---------- 소리 ----------
   const snd = window.Sound;
   document.body.insertAdjacentHTML('beforeend', '<button id="sndBtn" class="snd-btn">🔊 클릭해서 소리 켜기</button>');
@@ -23,6 +49,7 @@
   let lastPop = 0; const pop = name => { const n = Date.now(); if (n - lastPop > 130) { lastPop = n; sfx(name || 'pop'); } };
   let duckNow = false;
   const joinUrl = Core.pageUrl('index.html');
+  const prettyUrl = content => (content.joinUrl || joinUrl).replace(/^https?:\/\//, '').replace(/index\.html(?=$|\?)/, '').replace(/\/(?=\?|$)/, '');
 
   let D = null, rTimer = null;
   B.on('', v => { D = v || {}; if (!rTimer) rTimer = setTimeout(() => { rTimer = null; render(); }, 80); });
@@ -41,7 +68,8 @@
   function view(type, key, build, update) {
     if (type !== curType) {
       curType = type; curKey = key; curUpdate = update || null;
-      main.innerHTML = build();
+      main.style.setProperty('--fit', 1); mainFit = 1;
+      main.innerHTML = build(); requestAnimationFrame(() => fitMain(false));
       main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
       if (!/^(race|q-o|l-s|l-v|q-v|r\d|final)/.test(type)) cue('w:' + type, 'whoosh');
       if (update) update(true);
@@ -67,7 +95,7 @@
     else if (status === 'waiting' || !act) { vWelcome(content, status); teamMode = 'members'; }
     else {
       const st = (D.state || {})[idx] || {}; const ans = (D.answers || {})[idx] || {};
-      ({ agenda: vAgenda, game: vGame, oddone: vOdd, section: vSection, thanks: vThanks, poll: vPoll, quiz: vQuiz, wordcloud: vCloud, bingo: vBingo, lottery: vLottery, rank: vRank, race: vRace, teamquiz: vTeamGame, mind: vTeamGame, chosung: vTeamGame, timing: vTeamGame, reaction: vTeamGame })[act.type](idx, act, st, ans, content);
+      ({ showcase: vShowcase, agenda: vAgenda, game: vGame, oddone: vOdd, section: vSection, thanks: vThanks, poll: vPoll, quiz: vQuiz, wordcloud: vCloud, bingo: vBingo, lottery: vLottery, rank: vRank, race: vRace, teamquiz: vTeamGame, mind: vTeamGame, chosung: vTeamGame, timing: vTeamGame, reaction: vTeamGame })[act.type](idx, act, st, ans, content);
       if (Core.isTeamGame(act) || ['section', 'thanks', 'agenda', 'game', 'oddone'].includes(act.type) || (act.type === 'rank' && act.scope === 'team')) teamMode = 'hide';
     }
     renderTeams(teamMode, idx);
@@ -129,11 +157,15 @@
   // ---------- 환영 ----------
   function vWelcome(content, status) {
     const n = Object.keys(players()).length;
-    view('welcome' + status, JSON.stringify([n, content.title]), () => `${label(status === 'waiting' ? '✨ WELCOME ✨' : '☕ 잠시 쉬어 갑니다')}
+    view('welcome' + status + prettyUrl(content), JSON.stringify([n, content.title]), () => `${label(status === 'waiting' ? '✨ WELCOME ✨' : '☕ 잠시 쉬어 갑니다')}
       <div class="hero-title gold">${esc(content.title || '연말 행사')}</div>
-      <div class="sub">${status === 'waiting' ? '휴대폰 카메라로 QR을 찍고 접속해 주세요!' : '잠시 후 다음 순서가 시작됩니다'}</div>
-      <div class="hero-row"><div class="glass qr-card"><img alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=500x500&margin=0&data=${encodeURIComponent(joinUrl)}" onerror="this.style.display='none'">
-        <div><div class="sub" style="text-align:left">📱 접속 주소</div><div class="url">${esc(joinUrl.replace(/^https?:\/\//, ''))}</div></div></div>
+      <div class="sub">${status === 'waiting' ? '문자로 받은 링크를 누르거나, 휴대폰 인터넷 주소창에 아래 주소를 입력해 주세요' : '잠시 후 다음 순서가 시작됩니다'}</div>
+      <div class="join-url glass"><span class="ju-label">📱 접속 주소</span><span class="ju-url">${esc(prettyUrl(content))}</span></div>
+      <div class="hero-row"><div class="glass join-steps">
+          <div class="js-row"><b>1</b><span>휴대폰 인터넷(크롬 · 사파리 · 삼성 인터넷)으로 <em>위 주소</em> 접속</span></div>
+          <div class="js-row"><b>2</b><span><em>이름</em>을 입력하고 <em>소속 팀</em>을 골라 입장</span></div>
+          <div class="js-row"><b>3</b><span>화면을 켜 두고 대기 — 시작하면 <em>휴대폰 화면이 자동으로</em> 바뀌어요</span></div>
+          <div class="js-row"><b>💡</b><span>화면이 멈추면 새로고침! 다시 들어와도 점수는 그대로예요</span></div></div>
         <div class="big-count"><div class="n" id="wN">0</div><div class="t">명 참가 중</div></div></div>`,
       () => { const el = document.getElementById('wN'); if (el && el.textContent !== String(n)) { if (el.textContent !== '0') pop('join'); el.textContent = n; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } });
   }
@@ -275,6 +307,14 @@
   }
 
   // ---------- 게임 소개 + 상품 공개 ----------
+  function vShowcase(idx, act, st) {
+    const prizes = vals(act.prizes); const shown = !!st.prize;
+    const order = prizes.length >= 3 ? [1, 0, 2, ...prizes.slice(3).map((_, k) => k + 3)] : prizes.map((_, k) => k);
+    view('sh' + idx + shown, '', () => `${label('🎁 ' + esc(act.title.replace(/^🎁\s*/, '')))}${act.desc ? `<div class="sec-desc">${esc(act.desc)}</div>` : ''}
+      ${shown ? `<div class="sh-row">${order.map(k => { const p = prizes[k]; return `<div class="sh-p ${k === 0 ? 'first' : ''}" style="animation-delay:${.3 + (prizes.length - 1 - k) * .6}s"><div class="sh-r">${k === 0 ? '👑 ' : ''}${p.from}${p.to !== p.from ? '~' + p.to : ''}등</div>${Prize.card(p, 'lg')}</div>`; }).join('')}</div>`
+        : `<div class="hero-title gold">${esc(act.title.replace(/^🎁\s*/, ''))}</div><div class="sub pulse" style="font-size:3.4vh;margin-top:2vh">🎁 과연 상품은...?</div>`}`,
+      () => { if (shown) once('sh' + idx + st.prize, () => { sfx('drumroll', 1.6); prizes.forEach((_, k) => setTimeout(() => sfx(k === 0 ? 'tada' : 'pop'), 300 + (prizes.length - 1 - k) * 600 + 300)); setTimeout(() => { sfx('jackpot'); sfx('cheer'); confetti(260); }, 300 + prizes.length * 600 + 300); }); });
+  }
   function vGame(idx, act, st, ans, content) {
     const acts = vals(content.activities); const b = Core.blockRange(acts, idx);
     const qs = b ? acts.slice(b.start, b.end).filter(a => a.type === 'quiz') : [];
@@ -283,7 +323,7 @@
     const shown = !!st.prize;
     view('gm' + idx + shown, '', () => `${label(`🎮 GAME ${no}`)}<div class="hero-title gold" style="font-size:9vh">${esc(act.title)}</div>
       ${act.desc ? `<div class="sec-desc">${esc(act.desc)}</div>` : ''}
-      ${shown ? `<div class="gm-prizes">${prizes.map((p, k) => `<div class="gm-p" style="animation-delay:${.2 + k * .35}s"><div class="gm-r">${p.from}${p.to !== p.from ? '~' + p.to : ''}등 <small>${p.to - p.from + 1}명</small></div>${Prize.card(p, k === 0 ? 'lg' : 'md')}</div>`).join('')}</div>`
+      ${shown ? `<div class="gm-prizes">${prizes.map((p, k) => `<div class="gm-p" style="animation-delay:${.2 + k * .35}s"><div class="gm-r">${p.from}${p.to !== p.from ? '~' + p.to : ''}등 <small>${p.to - p.from + 1}명</small></div>${Prize.card(p, 'lg')}</div>`).join('')}</div>`
         : `<div class="glass panel" style="width:min(1100px,80vw);margin:0 auto"><ul class="sec-rules">
           <li>📝 문제 ${qs.length}개 · 보기 중 정답을 휴대폰에서 터치</li>
           <li>⚡ 정답 ${Core.SCORING.correct}점 + 빨리 맞힐수록 최대 ${Core.SCORING.speedBonus}점 보너스</li>
@@ -331,7 +371,7 @@
   }
 
   // ---------- 세션 소개 ----------
-  const TYPE_ICON = { game: '🎮', oddone: '🧩', agenda: '📋', thanks: '💌', poll: '🗳️', quiz: '🧠', wordcloud: '☁️', bingo: '🎱', lottery: '🎰', rank: '🏆', race: '⚡', teamquiz: '🧠', mind: '💞', chosung: '🔤', timing: '⏱️', reaction: '⚡' };
+  const TYPE_ICON = { showcase: '🎁', game: '🎮', oddone: '🧩', agenda: '📋', thanks: '💌', poll: '🗳️', quiz: '🧠', wordcloud: '☁️', bingo: '🎱', lottery: '🎰', rank: '🏆', race: '⚡', teamquiz: '🧠', mind: '💞', chosung: '🔤', timing: '⏱️', reaction: '⚡' };
   function vSection(idx, act, st, ans, content) {
     const info = Core.sectionInfo(content, idx);
 
@@ -404,18 +444,26 @@
   function vCloud(idx, act, st, ans) {
     const ph = st.phase || 'ready';
     if (ph === 'ready') return view('wc-r' + idx, '', () => `${label('☁️ 워드클라우드')}<div class="headline">${esc(act.title)}</div>${act.desc ? `<div class="sec-desc">${esc(act.desc)}</div>` : ''}<div class="sub" style="animation:blink 1.4s infinite">곧 입력이 열립니다</div>`);
-    const freq = {}; vals(ans).forEach(a => vals(a.w).forEach(w => { const k = String(w).trim(); if (k) freq[k] = (freq[k] || 0) + 1; }));
+    const freq = {}; const disp = {}; const wk = x => String(x).toLowerCase().replace(/[\s.,!?~·'"]/g, '');
+    vals(ans).forEach(a => { const mineK = new Set(); vals(a.w).forEach(w => { const t = String(w).trim(); const k = wk(t); if (!k || mineK.has(k)) return; mineK.add(k); disp[k] = disp[k] || t; freq[disp[k]] = (freq[disp[k]] || 0) + 1; }); });
     const items = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 60);
     const max = items.length ? items[0][1] : 1;
     const shown = items.slice().sort((a, b) => Core.hash(a[0]) - Core.hash(b[0]));
     const seen = seenWords[idx] = seenWords[idx] || new Set();
     const wDead = (st.openedAt || 0) + (act.duration || 0) * 1000; const timed = ph === 'open' && act.duration && st.openedAt;
-    view('wc' + idx + ph + (timed ? st.openedAt : ''), JSON.stringify([items, ph]), () => `${timed ? `<div class="ring mini" data-deadline="${wDead}" data-total="${act.duration * 1000}"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="90" fill="none" stroke-width="14"/><circle class="fg" cx="100" cy="100" r="90" fill="none" stroke-width="14" stroke-dasharray="565.5" stroke-linecap="round"/></svg><div class="num"></div><div class="cap">입력 마감까지</div></div>` : ''}${label('☁️ 워드클라우드')}<div class="headline" style="margin-bottom:${act.desc ? '.6vh' : '2.4vh'}">${esc(act.title)}</div>${act.desc ? `<div class="sub" style="margin-bottom:2vh;font-size:2.2vh">${esc(act.desc)}</div>` : ''}<div class="cloud" id="cl"></div><div class="sub" id="clS" style="margin-top:2.4vh"></div>`,
+    view('wc' + idx + ph + (timed ? st.openedAt : ''), JSON.stringify([items, ph]), () => `${timed ? `<div class="ring mini" data-deadline="${wDead}" data-total="${act.duration * 1000}"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="90" fill="none" stroke-width="14"/><circle class="fg" cx="100" cy="100" r="90" fill="none" stroke-width="14" stroke-dasharray="565.5" stroke-linecap="round"/></svg><div class="num"></div><div class="cap">입력 마감까지</div></div>` : ''}${label('☁️ 워드클라우드')}<div class="headline" style="margin-bottom:${act.desc ? '.6vh' : '2.4vh'}">${esc(act.title)}</div>${act.desc ? `<div class="sub" style="margin-bottom:2vh;font-size:2.2vh">${esc(act.desc)}</div>` : ''}<div class="cloud" id="cl"></div><div class="sub" id="clS" style="margin-top:2.4vh"></div><div class="wtop" id="clTop"></div>`,
       () => {
         document.getElementById('cl').innerHTML = shown.map(([w, c]) => `<span class="${seen.has(w) ? '' : 'new'}" style="font-size:${(2.6 + 9.5 * Math.sqrt(c / max)).toFixed(1)}vh;color:${COLORS[Core.hash(w) % COLORS.length]}">${esc(w)}</span>`).join('') || '<span class="sub" style="animation:blink 1.4s infinite">첫 단어를 기다리는 중...</span>';
         if (shown.some(([w]) => !seen.has(w)) && seen.size) pop();
         shown.forEach(([w]) => seen.add(w));
         document.getElementById('clS').innerHTML = `<b style="color:#fff">${vals(ans).length}</b>명 참여${ph === 'closed' ? ' · 입력 마감' : ''}`;
+        const topEl = document.getElementById('clTop');
+        if (topEl) {
+          let top = [];
+          if (ph === 'closed' && items.length) { const third = (items[Math.min(2, items.length - 1)] || [])[1]; top = items.filter(([, c], k) => k < 3 || c === third).slice(0, 5); }
+          topEl.innerHTML = top.length ? `<span class="wt-h">🏆 가장 많이 나온 단어</span>${top.map(([w, c], k) => `<span class="wt" style="animation-delay:${.15 * k}s"><b>${items.findIndex(x => x[1] === c) + 1}</b>${esc(w)}<i>${c}</i></span>`).join('')}` : '';
+          if (top.length) once('wtop' + idx, () => { sfx('chime'); });
+        }
       });
   }
 
