@@ -95,6 +95,8 @@
     document.querySelectorAll('#top [data-s]').forEach(b => b.onclick = () => {
       if (b.dataset.s === 'ended' && !confirm('행사를 종료할까요? 참가자 화면이 종료 화면으로 바뀌고, 당첨자 휴대폰에 각자의 수상 내역이 나옵니다.')) return;
       if (b.dataset.s === 'ended') { const aw = Core.buildAwards(D); B.update('', { awards: aw.byPid, teamAwards: aw.byTeam, 'meta/status': 'ended' }); return; }
+      // 대기 → 행사 오픈: 대기(환영) 화면을 그대로 유지하고, '다음 ▶'을 눌러야 첫 순서로 넘어감
+      if (b.dataset.s === 'live' && (D.meta || {}).status !== 'live') { B.update('', { 'meta/status': 'live', 'meta/current': -1 }); return; }
       B.set('meta/status', b.dataset.s);
     });
   }

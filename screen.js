@@ -157,9 +157,9 @@
   // ---------- 환영 ----------
   function vWelcome(content, status) {
     const n = Object.keys(players()).length;
-    view('welcome' + status + prettyUrl(content), JSON.stringify([n, content.title]), () => `${label(status === 'waiting' ? '✨ WELCOME ✨' : '☕ 잠시 쉬어 갑니다')}
+    view('welcome' + status + prettyUrl(content), JSON.stringify([n, content.title]), () => `${label('✨ WELCOME ✨')}
       <div class="hero-title gold">${esc(content.title || '연말 행사')}</div>
-      <div class="sub">${status === 'waiting' ? '문자로 받은 링크를 누르거나, 휴대폰 인터넷 주소창에 아래 주소를 입력해 주세요' : '잠시 후 다음 순서가 시작됩니다'}</div>
+      <div class="sub">${status === 'waiting' ? '문자로 받은 링크를 누르거나, 휴대폰 인터넷 주소창에 아래 주소를 입력해 주세요' : '곧 시작합니다! 아직 접속 전이라면 문자 링크나 아래 주소로 들어와 주세요'}</div>
       <div class="join-url glass"><span class="ju-label">📱 접속 주소</span><span class="ju-url">${esc(prettyUrl(content))}</span></div>
       <div class="hero-row"><div class="glass join-steps">
           <div class="js-row"><b>1</b><span>휴대폰 인터넷(크롬 · 사파리 · 삼성 인터넷)으로 <em>위 주소</em> 접속</span></div>
