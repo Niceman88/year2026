@@ -368,11 +368,11 @@
     const ph = st.phase || 'ready';
     const revealed = ph === 'spin' && B.now() > (st.at || 0) + 4500;
     const win = vals(st.winners).includes(pid);
-    const key = JSON.stringify(['lot', idx, ph, st.at, revealed, win]);
-    if (ph !== 'spin') return view(key, `<div class="card hero"><div class="tag">🎁 깜짝 추첨</div><div class="q-title">${esc(act.title)}</div>${act.desc ? `<p class="muted">${esc(act.desc)}</p>` : ''}${Prize.card(Core.prizeFor(act, 1) || { name: act.title }, 'lg')}<p class="muted pulse" style="margin-top:12px">행운의 주인공 ${act.count}명은 누구일까요? 🍀</p></div>`);
+    const key = JSON.stringify(['lot', idx, ph, st.at, revealed, win, !!st.prize]); const pz = !!st.prize;
+    if (ph !== 'spin') return view(key, `<div class="card hero"><div class="tag">🎁 깜짝 추첨</div><div class="q-title">${esc(act.title)}</div>${act.desc ? `<p class="muted">${esc(act.desc)}</p>` : ''}${pz ? Prize.card(Core.prizeFor(act, 1) || { name: act.title }, 'lg') : '<div class="emoji pulse">🎁❓</div><p class="muted">상품은 곧 공개됩니다!</p>'}</div>`);
     if (!revealed) return view(key, `<div class="card hero"><div class="emoji pulse">🎰</div><h1>추첨 중...</h1><p class="muted">두근두근! 큰 화면을 봐 주세요</p></div>`);
     const k = vals(st.winners).indexOf(pid) + 1;
-    view(key, win ? congrats(esc(act.title) + ' 당첨!', Core.prizeFor(act, k) || { name: act.title })
+    view(key, win ? (pz ? congrats(esc(act.title) + ' 당첨!', Core.prizeFor(act, k) || { name: act.title }) : `<div class="card congrats"><div class="burst">🎉</div><h1 class="result-good">축하합니다!<br>${esc(act.title)} 당첨!</h1><p class="muted pulse">🎁 상품은 곧 공개됩니다</p></div>`)
       : `<div class="card hero"><div class="emoji">🍀</div><h1>아쉽지만 다음 기회에!</h1><p class="muted">${esc(act.title)}</p></div>`);
   }
 

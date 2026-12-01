@@ -197,10 +197,11 @@ window.Core = (function () {
       if (act.type === 'chosung') { r.value = m ? sum / m : 0; r.label = `${Math.round(r.value * 10) / 10}개`; r.sub = `1인당 정답 · ${all.length}명 참여${note}`; }
       if (act.type === 'timing') { r.value = m ? sum / m : 999; r.label = m ? `±${r.value.toFixed(2)}초` : '-'; r.sub = `평균 오차 · ${all.length}명 참여${note}`; }
       if (act.type === 'reaction') { r.value = m ? sum / m : 9999; r.label = m ? `${Math.round(r.value)}ms` : '-'; r.sub = `평균 반응속도 · ${all.length}명 참여${note}`; }
-      if (act.type === 'mind') { // 팀원 2명을 골랐을 때 같은 답일 확률
+      if (act.type === 'mind') { // 우리 팀이 가장 많이 고른 답에 몇 %가 모였는지 (높을수록 마음이 통함)
         const votes = {}; sample.forEach(e => { votes[e.v] = (votes[e.v] || 0) + 1; });
-        const top = Object.entries(votes).sort((x, y) => y[1] - x[1])[0]; const same = Object.values(votes).reduce((s2, c) => s2 + c * (c - 1), 0);
-        r.value = m >= 2 ? same / (m * (m - 1)) : 0; r.pick = top ? +top[0] : null; r.label = `${Math.round(r.value * 100)}%`; r.sub = top ? `최다 "${opts[top[0]]}" · ${all.length}명 응답${note}` : '응답 없음';
+        const top = Object.entries(votes).sort((x, y) => y[1] - x[1])[0];
+        r.dist = opts.map((_, k) => votes[k] || 0);
+        r.value = m >= 2 && top ? top[1] / m : 0; r.pick = top ? +top[0] : null; r.label = `${Math.round(r.value * 100)}%`; r.sub = top ? `최다 "${opts[top[0]]}" · ${all.length}명 응답${note}` : '응답 없음';
       }
       // 동점 깨기용: 초성(같은 개수면 더 빨리 푼 팀) · 이심전심(같은 일치율이면 더 빨리 답한 팀)
       if (act.type === 'chosung' || act.type === 'mind') { const ts = sample.filter(e => e.at && (act.type === 'mind' || e.v > 0)).map(e => Math.max(0, e.at - (st.openedAt || 0))); r.time = ts.length ? ts.reduce((x, y) => x + y, 0) / ts.length : 9e9; }
@@ -475,7 +476,7 @@ window.Core = (function () {
     else if (/^게임$/.test(kind)) a.type = 'game';
     else if (/^(상품소개|상품)$/.test(kind)) a.type = 'showcase';
     else if (/^게임결과$/.test(kind)) { a.type = 'rank'; a.scope = 'block'; }
-    else if (/^(다른글자찾기|글자찾기|몸풀기)$/.test(kind)) { a.type = 'oddone'; a.duration = num(/(\d+)\s*초/) || 30; a.cols = 6; a.rows = 8; a.base = '곰'; a.odd = '공'; }
+    else if (/^(다른글자찾기|글자찾기|몸풀기)$/.test(kind)) { a.type = 'oddone'; a.duration = num(/(\d+)\s*초/) || 30; a.cols = 6; a.rows = 8; a.base = '곰'; a.odd = '공'; const g = tag.match(/(\d+)\s*[x×X*]\s*(\d+)/); if (g) { a.cols = Math.max(3, Math.min(9, +g[1])); a.rows = Math.max(3, Math.min(14, +g[2])); } }
     else if (/^투표$/.test(kind)) a.type = 'poll';
     else if (/^(감사|감사인사|땡큐|칭찬)$/.test(kind)) { a.type = 'thanks'; a.max = num(/(\d+)\s*(개|명)/) || 3; }
     else if (/^퀴즈$/.test(kind)) a.type = 'quiz';

@@ -164,7 +164,7 @@
         <label style="flex:none"><input id="lx" type="checkbox" style="width:auto" ${lot.exclude ? 'checked' : ''}> 이전 추첨 당첨자 제외</label></div>
         <p class="muted">추첨 대상 <b>${pool.length}</b>명</p>
         ${w.length ? `<p>당첨: ${w.map(pid => `<b style="color:var(--gold)">${esc((players()[pid] || {}).name || '?')}</b> <span class="muted small">${esc((players()[pid] || {}).team || '')}</span>`).join(', ')}</p>` : ''}`;
-      btns = btn('draw', w.length ? '🔁 다시 추첨' : '🎰 추첨!', 'primary', !pool.length);
+      btns = btn('gprize', st.prize ? '🙈 상품 다시 숨기기' : '🎁 상품 공개', st.prize ? 'ghost' : '') + btn('draw', w.length ? '🔁 다시 추첨' : '🎰 추첨!', 'primary', !pool.length);
     }
     if (Core.isTeamGame(a)) {
       const g = Core.teamGame(D, i, a); const teams = vals(D.content.teams); const w = Core.gameWindow(a, st); const now = B.now();
@@ -288,7 +288,7 @@
   function drawLottery(i) {
     const pool = lotteryPool(i);
     const winners = Core.shuffle(pool).slice(0, lot.count || 1);
-    B.set(`state/${i}`, { phase: 'spin', winners, at: TS });
+    B.update('', { [`state/${i}/phase`]: 'spin', [`state/${i}/winners`]: winners, [`state/${i}/at`]: TS });
   }
 
   // ---------- 콘텐츠 탭 ----------

@@ -265,3 +265,20 @@ body.screen .demo-banner{opacity:.6}
 .pod .who .tmn{font-size:2.4vh;font-weight:800;line-height:1.25;margin:.3vh 0 .4vh;word-break:keep-all;text-wrap:balance;max-width:20vw}
 .pod .who .ps{white-space:nowrap}
 .king-team{font-size:3.6vh;font-weight:900;margin-top:1vh;animation:enter .8s .9s both}
+.mystery{width:26vh;height:34vh;border-radius:3vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;font-size:14vh;border:.4vh dashed #ffd54a88;animation:blink 1.8s infinite}
+.mystery span{font-size:3vh;font-weight:800;color:#ffe08a}
+.tr-bar .dist{position:absolute;inset:0;display:flex;border-radius:inherit;overflow:hidden}
+.tr-bar .dist b{display:grid;place-items:center;font-size:1.8vh;font-weight:900;color:#1b1030;min-width:0;overflow:hidden;animation:enter .8s both}
+.mlegend{display:flex;justify-content:center;flex-wrap:wrap;gap:.6vh 1.6vw;margin-bottom:1vh;font-size:2.4vh;font-weight:700}
+.mlegend i{display:inline-block;width:2vh;height:2vh;border-radius:.5vh;margin-right:.5vw;vertical-align:-.25vh}
+.cum{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:1vh 1vw;margin-top:2.4vh;padding:1.4vh 1.6vw;border-radius:2vh;background:#ffffff10;border:1px solid #ffffff22;max-width:94vw;margin-left:auto;margin-right:auto}
+.cum-h{font-size:2.4vh;font-weight:900;color:#ffe08a;margin-right:.6vw}
+.cum-q{font-size:2.6vh;font-weight:800}
+.cum-t{display:inline-flex;align-items:center;gap:.5vw;padding:.8vh 1.1vw;border-radius:99px;background:#00000033;border:.25vh solid var(--c);font-size:2.3vh;font-weight:800;white-space:nowrap}
+.cum-t b{display:grid;place-items:center;width:3vh;height:3vh;border-radius:50%;background:var(--c);color:#14102a;font-size:1.8vh}
+.cum-t i{font-style:normal;color:#ffe08a}
+.cum-t u{text-decoration:none;font-size:1.8vh}.cum-t u.up{color:#3ddc97}.cum-t u.dn{color:#ff6b81}
+.one-team{width:calc(100vw / var(--z,1));height:calc(100vh / var(--z,1))}
+.tr-pick{display:block;font-size:1.8vh;color:#ffffffb8;font-weight:700;margin-top:.2vh}
+.lane{grid-template-columns:16vw 1fr 15vw}
+.lane .nm{font-size:2.8vh;line-height:1.15;word-break:keep-all}

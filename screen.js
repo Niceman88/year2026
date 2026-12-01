@@ -15,7 +15,7 @@
   const scEl = app.querySelector('.sc'); const DESIGN_RATIO = 2.0;
   function fitStage() {
     const f = Math.min(1, (innerWidth / innerHeight) / DESIGN_RATIO);
-    scEl.style.zoom = f; scEl.style.width = (100 / f) + 'vw'; scEl.style.height = (100 / f) + 'vh';
+    scEl.style.zoom = f; scEl.style.width = (100 / f) + 'vw'; scEl.style.height = (100 / f) + 'vh'; scEl.style.setProperty('--z', f);
     fitOneLine(true); fitMain(true);
   }
   // 내용이 세로로 넘치면 자동 축소
@@ -32,6 +32,7 @@
   function fitMain(reset) {
     fitOneLine();
     if (reset) { mainFit = 1; main.style.setProperty('--fit', 1); }
+    if (main.querySelector('.one-team')) { main.style.setProperty('--fit', 1); return; }
     const over = main.scrollHeight / Math.max(1, main.clientHeight);
     if (over > 1.01) { mainFit = Math.max(.55, mainFit / over * .98); main.style.setProperty('--fit', mainFit.toFixed(3)); }
   }
@@ -219,7 +220,8 @@
   // One Team 피날레: 이름과 멘트 카드가 가운데 나타났다가 작아지며 "One Team" 글자를 이룹니다
   function oneTeam(items, names) {
     const cv = document.getElementById('oneTeam'); if (!cv) return;
-    const W = cv.width = innerWidth, H = cv.height = innerHeight; const ctx = cv.getContext('2d');
+    // 화면 맞춤 배율(zoom)과 상관없이 캔버스 실제 크기 기준으로 가운데 정렬
+    const W = cv.width = Math.round(cv.clientWidth || innerWidth), H = cv.height = Math.round(cv.clientHeight || innerHeight); const ctx = cv.getContext('2d');
     const FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
     const off = document.createElement('canvas'); off.width = W; off.height = H; const o = off.getContext('2d');
     let fs = Math.min(H * .42, W * .22); o.font = `900 ${fs}px ${FONT}`;
@@ -503,17 +505,18 @@
     const ph = st.phase || 'ready';
     const revealAt = (st.at || 0) + 4500; const revealed = ph === 'spin' && B.now() > revealAt;
     const w = vals(st.winners);
-    if (ph !== 'spin') return view('l-r' + idx, String(Object.keys(players()).length), () => `${label('🎁 깜짝 추첨')}<div class="headline" style="margin-bottom:2vh">${esc(act.title)}</div>
-      ${act.desc ? `<div class="sub" style="margin-bottom:2.4vh">${esc(act.desc)}</div>` : ''}
-      <div style="display:flex;justify-content:center;align-items:center;gap:4vw"><div class="gift" style="font-size:18vh">🎁</div>${Prize.card(Core.prizeFor(act, 1) || { name: act.title }, 'lg')}</div>
-      <div class="sub" style="margin-top:2.4vh">행운의 주인공 <b style="color:var(--gold)">${act.count}명</b>은 누구일까요?</div>`);
+    const pz = !!st.prize;
+    if (ph !== 'spin') return view('l-r' + idx + pz, String(Object.keys(players()).length), () => `${label('🎁 깜짝 추첨')}<div class="headline" style="margin-bottom:2vh">${esc(act.title)}</div>
+      <div class="sub" style="margin-bottom:2.4vh">${act.desc ? esc(act.desc) : `행운의 주인공 <b style="color:var(--gold)">${act.count}명</b>은 누구일까요?`}</div>
+      <div style="display:flex;justify-content:center;align-items:center;gap:4vw"><div class="gift" style="font-size:18vh">🎁</div>${pz ? `<div style="animation:winpop .9s both">${Prize.card(Core.prizeFor(act, 1) || { name: act.title }, 'lg')}</div>` : '<div class="mystery glass">❓<span>상품은 과연?</span></div>'}</div>`,
+      () => { if (pz) once('lpz' + idx + st.prize, () => { sfx('tada'); sfx('jackpot'); confetti(160); }); });
     if (ph === 'spin' && !revealed) duckNow = true;
     if (!revealed) return view('l-s' + idx + st.at, '', () => `${label('🎰 추첨 중')}<div class="headline">${esc(act.title)}</div><div class="reel glass"><div class="nm" id="reel">...</div></div><div class="sub" style="margin-top:3vh;animation:blink .8s infinite">두근두근...</div>`,
       () => { startReel(st.at, revealAt); cue('dr' + st.at, 'drumroll', Math.max(.5, (revealAt - B.now()) / 1000)); });
     
-    view('l-v' + idx + st.at, JSON.stringify(w), () => `${label('🎉 당첨을 축하합니다 🎉')}<div class="headline">${esc(act.title)}</div>
+    view('l-v' + idx + st.at + !!st.prize, JSON.stringify(w), () => `${label('🎉 당첨을 축하합니다 🎉')}<div class="headline">${esc(act.title)}</div>
       <div class="winners">${w.map((pid, i) => `<div class="glass wcard" style="animation-delay:${i * .25}s"><div class="nm gold">${esc(nameOf(pid))}</div><div class="tm">${esc((players()[pid] || {}).team || '')}</div>
-        <div style="margin-top:1.6vh">${Prize.card(Core.prizeFor(act, i + 1) || { name: act.title }, w.length > 3 ? 'sm' : 'md')}</div></div>`).join('')}</div>`,
+        <div style="margin-top:1.6vh">${st.prize ? Prize.card(Core.prizeFor(act, i + 1) || { name: act.title }, w.length > 3 ? 'sm' : 'md') : '<div class="sub" style="font-size:2.4vh">🎁 상품은 곧 공개!</div>'}</div></div>`).join('')}</div>`,
       () => once('lot' + idx + st.at, () => { confetti(220); sfx('cymbal'); sfx('jackpot'); sfx('partyhorn'); fx(() => { confetti(160); sfx('cheer'); }, 900); }));
   }
   function startReel(start, end) {
@@ -577,9 +580,21 @@
     const best = low ? Math.min(...rows.filter(r => r.n > 0).map(r => r.value), Infinity) : 0;
     const vals2 = rows.map(r => r.n > 0 ? (low ? Math.max(.05, best) / Math.max(.05, r.value) : r.value) : 0); const max = Math.max(1e-9, ...vals2);
     return `<div class="tboard">${rows.map((r, i) => `<div class="trow ${opt.reveal && r.rank === 1 ? 'win' : ''}" style="--c:${tc(r.team)}">
-      <div class="tr-rk">${opt.reveal ? (['🥇', '🥈', '🥉'][r.rank - 1] || r.rank + '위') : ''}</div><div class="tr-nm"><span>${Core.teamEmoji(teams, r.team)}</span>${esc(r.team)}</div>
-      <div class="tr-bar"><i style="width:${(100 * vals2[i] / max).toFixed(1)}%"></i><em>${esc(opt.sub ? opt.sub(r) : r.sub)}</em></div>
+      <div class="tr-rk">${opt.reveal ? (['🥇', '🥈', '🥉'][r.rank - 1] || r.rank + '위') : ''}</div><div class="tr-nm"><span>${Core.teamEmoji(teams, r.team)}</span><div>${esc(r.team)}${opt.dist && r.pick != null ? `<small class="tr-pick">최다: ${esc(vals(act.options)[r.pick] || '')}</small>` : ''}</div></div>
+      <div class="tr-bar">${opt.dist && r.dist ? `<span class="dist">${r.dist.map((c, k) => c ? `<b style="flex:${c};background:${COLORS[k % COLORS.length]}">${Math.round(100 * c / Math.max(1, r.dist.reduce((x, y) => x + y, 0))) >= 12 ? Math.round(100 * c / Math.max(1, r.dist.reduce((x, y) => x + y, 0))) + '%' : ''}</b>` : '').join('')}</span>` : `<i style="width:${(100 * vals2[i] / max).toFixed(1)}%"></i>`}${opt.dist ? '' : `<em>${esc(opt.sub ? opt.sub(r) : r.sub)}</em>`}</div>
       <div class="tr-v">${opt.value ? opt.value(r) : esc(r.label)}${opt.reveal && r.pts ? `<small>+${r.pts}점</small>` : ''}</div></div>`).join('')}</div>`;
+  }
+  // 팀 게임 결과마다 누적 순위 (마지막 팀 게임 뒤에는 최종 발표를 위해 숨김)
+  function cumStrip(idx) {
+    const acts = vals((D.content || {}).activities); let nxt = idx + 1; while (acts[nxt] && acts[nxt].hidden) nxt++;
+    const teams = teamsOf();
+    if (acts[nxt] && acts[nxt].type === 'rank' && acts[nxt].scope === 'team') return `<div class="cum"><span class="cum-h">📊 누적 순위</span><span class="cum-q">🤫 최종 순위는 잠시 후 공개!</span></div>`;
+    const now = Core.teamStandings(D, idx);
+    const D0 = Object.assign({}, D, { tpoints: Object.assign({}, D.tpoints || {}), state: Object.assign({}, D.state || {}) }); delete D0.tpoints[idx]; delete D0.state[idx];
+    const before = Core.teamStandings(D0, idx); const prev = {}; before.forEach(r => { prev[r.team] = r.rank; });
+    const hasPrev = before.some(r => r.pts > 0);
+    return `<div class="cum"><span class="cum-h">📊 누적 순위</span>${now.map(r => { const d = hasPrev ? (prev[r.team] || r.rank) - r.rank : 0;
+      return `<span class="cum-t" style="--c:${tc(r.team)}"><b>${r.rank}</b>${Core.teamEmoji(teams, r.team)} ${esc(r.team)} <i>${r.pts}점</i>${d > 0 ? `<u class="up">▲${d}</u>` : d < 0 ? `<u class="dn">▼${-d}</u>` : ''}</span>`; }).join('')}</div>`;
   }
   function vTeamGame(idx, act, st) {
     const ph = st.phase || 'ready'; const teams = teamsOf(); const name = Core.typeName(act);
@@ -594,11 +609,12 @@
       const rows = res.map(r => Object.assign({}, g.rows.find(x => x.team === r.team) || {}, r));
       let extra = '';
       if (act.type === 'teamquiz') extra = `<div class="sub" style="margin-bottom:2vh">정답: <b style="color:#3ddc97;font-size:3.4vh">${esc(opts[act.answer])}</b></div>`;
+      if (act.type === 'mind') extra = `<div class="mlegend">${opts.map((o, k) => `<span><i style="background:${COLORS[k % COLORS.length]}"></i>${esc(o)}</span>`).join('')}</div><div class="sub" style="font-size:2.2vh;margin-bottom:1.4vh">막대 = 팀원들이 고른 답의 비율 · 오른쪽 % = 가장 많이 고른 답에 모인 비율 (높을수록 마음이 통함!)</div>`;
       if (act.type === 'chosung') extra = `<div class="hist" style="max-width:90vw;margin:0 auto 2vh">${vals(act.items).map(it => `<span>${esc(it.q)} → <b style="color:#fff">${esc(vals(it.a)[0])}</b></span>`).join('')}</div>`;
       const mvp = g.indiv[0];
       const mvpTxt = mvp ? (act.type === 'reaction' ? `⚡ 가장 빨랐던 사람 <b style="color:var(--gold)">${esc(mvp.name)}</b> (${esc(mvp.team)}) · ${Math.round(mvp.v)}ms` : act.type === 'timing' ? `🎯 가장 정확했던 사람 <b style="color:var(--gold)">${esc(mvp.name)}</b> (${esc(mvp.team)}) · ${(mvp.ms / 1000).toFixed(2)}초` : act.type === 'chosung' ? `🔤 MVP <b style="color:var(--gold)">${esc(mvp.name)}</b> (${esc(mvp.team)}) · ${mvp.v}개 정답` : '') : '';
       return view('tg-v' + idx + st.result.length + JSON.stringify(res), '', () => `${lab}<div class="headline" style="font-size:4.2vh;margin-bottom:1.6vh">${esc(act.title)}</div>${extra}
-        ${teamBoard(rows, act, { reveal: true, sub: r => r.sub })}${mvpTxt ? `<div class="sub" style="margin-top:2vh">${mvpTxt}</div>` : ''}`,
+        ${teamBoard(rows, act, { reveal: true, sub: r => r.sub, dist: act.type === 'mind' })}${mvpTxt ? `<div class="sub" style="margin-top:2vh">${mvpTxt}</div>` : ''}${cumStrip(idx)}`,
         () => once('tg' + idx + st.openedAt, () => { sfx(idx % 2 ? 'airhorn' : 'tada'); sfx('cheer'); confetti(220); }));
     }
     if (running) { duckNow = true; cue('tgo' + idx + st.openedAt, act.type === 'timing' ? 'go' : 'ding'); }
@@ -636,7 +652,7 @@
     view('race' + idx + stage + (stage === 'count' ? Math.ceil((w.start - now) / 1000) : ''), JSON.stringify(lanes.map(l => [l.v, l.n])), () => `${label(teams.length ? '⚡ 팀 대항 탭 레이스' : '⚡ 탭 레이스')}<div class="headline" style="margin-bottom:2vh">${esc(act.title)}</div>${top}
       <div class="track">${lanes.map(l => `<div class="lane ${stage === 'go' ? 'go' : ''}" data-id="${esc(l.id)}" style="--c:${l.color}"><div class="nm">${esc(l.name)}</div>
         <div class="road"><div class="trail"></div><div class="runner">${l.emoji}</div></div><div class="v"></div></div>`).join('')}</div>
-      ${stage === 'reveal' && g.indiv[0] ? `<div class="sub" style="margin-top:2.6vh">⚡ MVP <b style="color:var(--gold)">${esc(g.indiv[0].name)}</b> (${esc(g.indiv[0].team)}) · ${g.indiv[0].v}회</div>` : ''}`,
+      ${stage === 'reveal' && g.indiv[0] ? `<div class="sub" style="margin-top:2.6vh">⚡ MVP <b style="color:var(--gold)">${esc(g.indiv[0].name)}</b> (${esc(g.indiv[0].team)}) · ${g.indiv[0].v}회</div>` : ''}${stage === 'reveal' ? cumStrip(idx) : ''}`,
       () => {
         main.querySelectorAll('.lane').forEach(el => {
           const l = lanes.find(x => String(x.id) === el.dataset.id); if (!l) return;
