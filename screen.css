@@ -262,3 +262,6 @@ body.screen .demo-banner{opacity:.6}
 .gm-p:not(:first-child) .prize-card,.sh-p:not(.first) .prize-card{zoom:.78}
 .snd-btn{left:50%;bottom:auto;top:2.2vh;transform:translateX(-50%)}
 .sec-desc{text-wrap:balance;word-break:keep-all}
+.pod .who .tmn{font-size:2.4vh;font-weight:800;line-height:1.25;margin:.3vh 0 .4vh;word-break:keep-all;text-wrap:balance;max-width:20vw}
+.pod .who .ps{white-space:nowrap}
+.king-team{font-size:3.6vh;font-weight:900;margin-top:1vh;animation:enter .8s .9s both}

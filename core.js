@@ -178,7 +178,7 @@ window.Core = (function () {
         else if (act.type === 'chosung') v = vals(a.c).length;
         else if (act.type === 'timing') { if (a.ms == null) return; v = Math.abs(a.ms - act.target * 1000) / 1000; }
         else if (act.type === 'reaction') { if (a.ms == null) return; v = Math.min(1000, Math.max(100, a.ms)); }
-        pool[p.team].push({ pid, v, ms: a.ms });
+        pool[p.team].push({ pid, v, ms: a.ms, at: a.at || 0 });
         if (act.type !== 'mind') indiv.push({ pid, name: p.name, team: p.team, v, ms: a.ms });
       });
     }
@@ -202,11 +202,14 @@ window.Core = (function () {
         const top = Object.entries(votes).sort((x, y) => y[1] - x[1])[0]; const same = Object.values(votes).reduce((s2, c) => s2 + c * (c - 1), 0);
         r.value = m >= 2 ? same / (m * (m - 1)) : 0; r.pick = top ? +top[0] : null; r.label = `${Math.round(r.value * 100)}%`; r.sub = top ? `최다 "${opts[top[0]]}" · ${all.length}명 응답${note}` : '응답 없음';
       }
+      // 동점 깨기용: 초성(같은 개수면 더 빨리 푼 팀) · 이심전심(같은 일치율이면 더 빨리 답한 팀)
+      if (act.type === 'chosung' || act.type === 'mind') { const ts = sample.filter(e => e.at && (act.type === 'mind' || e.v > 0)).map(e => Math.max(0, e.at - (st.openedAt || 0))); r.time = ts.length ? ts.reduce((x, y) => x + y, 0) / ts.length : 9e9; }
+      r.full = all.length && act.type !== 'mind' && act.type !== 'teamquiz' ? all.reduce((x, e) => x + e.v, 0) / all.length : 0; // 2차: 무작위 표본 대신 전체 참여자 평균
       if (act.type !== 'teamquiz' && !m) r.n = 0;
       return r;
     });
     const low = act.type === 'timing' || act.type === 'reaction';
-    const better = (x, y) => (y.n > 0) - (x.n > 0) || (low ? x.value - y.value : y.value - x.value) || (act.type === 'teamquiz' ? x.time - y.time : 0);
+    const better = (x, y) => (y.n > 0) - (x.n > 0) || (low ? x.value - y.value : y.value - x.value) || (low ? x.full - y.full : y.full - x.full) || (['teamquiz', 'chosung', 'mind'].includes(act.type) ? x.time - y.time : 0);
     out.sort(better);
     out.forEach(r => { r.rank = r.n > 0 ? 1 + out.filter(o => o.n > 0 && better(o, r) < 0).length : out.length; });
     indiv.sort((x, y) => low ? x.v - y.v : y.v - x.v);

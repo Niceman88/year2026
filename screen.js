@@ -67,6 +67,7 @@
   let curType = '', curKey = '', curUpdate = null;
   function view(type, key, build, update) {
     if (type !== curType) {
+      if (curType !== type) clearFx();
       curType = type; curKey = key; curUpdate = update || null;
       main.style.setProperty('--fit', 1); mainFit = 1;
       main.innerHTML = build(); requestAnimationFrame(() => fitMain(false));
@@ -201,7 +202,7 @@
           <div class="tm">${r.team ? esc(r.team) + ' · ' : ''}💌 ${r.count}명의 감사</div>
           ${Core.prizeFor(act, r.rank) ? `<div style="margin:1vh 0">${Prize.card(Core.prizeFor(act, r.rank), 'sm')}</div>` : ''}
           <div class="th-msgs">${vals(r.msgs).map(m => `<div>“${esc(m)}”</div>`).join('')}</div></div>` : '<div></div>').join('')}</div>`,
-        () => once('thv' + idx, () => { sfx('drumroll', 1.2); setTimeout(() => { sfx('harp'); sfx('chime'); setTimeout(() => sfx('cheer'), 300); confetti(240); }, 1300); }));
+        () => once('thv' + idx, () => { sfx('drumroll', 1.2); fx(() => { sfx('harp'); sfx('chime'); fx(() => sfx('cheer'), 300); confetti(240); }, 1300); }));
     }
     if (ph === 'finale') {
       return view('th-f' + idx + st.finaleAt, '', () => `<canvas id="oneTeam" class="one-team"></canvas><div class="one-team-txt" id="otTxt"><div class="gold">올 한 해 서로에게 고마웠습니다</div><div class="sub">함께라서 가능했던 2026 · We are One Team 💛</div></div>`,
@@ -313,7 +314,7 @@
     view('sh' + idx + shown, '', () => `${label('🎁 ' + esc(act.title.replace(/^🎁\s*/, '')))}${act.desc ? `<div class="sec-desc">${esc(act.desc)}</div>` : ''}
       ${shown ? `<div class="sh-row">${order.map(k => { const p = prizes[k]; return `<div class="sh-p ${k === 0 ? 'first' : ''}" style="animation-delay:${.3 + (prizes.length - 1 - k) * .6}s"><div class="sh-r">${k === 0 ? '👑 ' : ''}${p.from}${p.to !== p.from ? '~' + p.to : ''}등</div>${Prize.card(p, 'lg')}</div>`; }).join('')}</div>`
         : `<div class="hero-title gold">${esc(act.title.replace(/^🎁\s*/, ''))}</div><div class="sub pulse" style="font-size:3.4vh;margin-top:2vh">🎁 과연 상품은...?</div>`}`,
-      () => { if (shown) once('sh' + idx + st.prize, () => { sfx('drumroll', 1.6); prizes.forEach((_, k) => setTimeout(() => sfx(k === 0 ? 'tada' : 'pop'), 300 + (prizes.length - 1 - k) * 600 + 300)); setTimeout(() => { sfx('jackpot'); sfx('cheer'); confetti(260); }, 300 + prizes.length * 600 + 300); }); });
+      () => { if (shown) once('sh' + idx + st.prize, () => { sfx('drumroll', 1.6); prizes.forEach((_, k) => fx(() => sfx(k === 0 ? 'tada' : 'pop'), 300 + (prizes.length - 1 - k) * 600 + 300)); fx(() => { sfx('jackpot'); sfx('cheer'); confetti(260); }, 300 + prizes.length * 600 + 300); }); });
   }
   function vGame(idx, act, st, ans, content) {
     const acts = vals(content.activities); const b = Core.blockRange(acts, idx);
@@ -330,7 +331,7 @@
           <li>📊 문제마다 중간 순위 TOP 10 공개 · 마지막 문제 후 최종 발표</li>
           <li>⚖️ 동점이면 맞힌 문제 수 → 정답까지 걸린 시간(1/1000초) 순</li></ul>
           ${prizes.length ? '<div class="sub" style="margin-top:2vh;font-size:3vh;animation:blink 1.6s infinite">🎁 1~10등 상품은 과연?</div>' : ''}</div>`}`,
-      () => { if (shown) once('gmp' + idx + st.prize, () => { sfx('rise'); setTimeout(() => { sfx('tada'); sfx('jackpot'); confetti(200); }, 1000); }); });
+      () => { if (shown) once('gmp' + idx + st.prize, () => { sfx('rise'); fx(() => { sfx('tada'); sfx('jackpot'); confetti(200); }, 1000); }); });
   }
 
   // ---------- 몸풀기: 다른 글자 찾기 ----------
@@ -367,7 +368,7 @@
     view('od-p' + idx, '', () => `${label('🎁 깜짝 선물!')}<div class="hero-title gold" style="font-size:9vh">TOP ${N} 전원 당첨!</div>
       <div style="display:flex;justify-content:center;margin:2vh 0">${Prize.card(p, 'lg')}</div>
       <div class="headline" style="font-size:4vh">${esc(p.name)} ${N}명 당첨을 축하합니다 🎉</div><div class="sub">당첨자는 휴대폰 화면을 확인하세요!</div>`,
-      () => once('odp' + idx, () => { sfx('partyhorn'); sfx('jackpot'); setTimeout(() => sfx('partyhorn'), 450); sfx('cheer'); confetti(260); setTimeout(() => confetti(220), 1000); setTimeout(() => confetti(180), 2200); }));
+      () => once('odp' + idx, () => { sfx('partyhorn'); sfx('jackpot'); fx(() => sfx('partyhorn'), 450); sfx('cheer'); confetti(260); fx(() => confetti(220), 1000); fx(() => confetti(180), 2200); }));
   }
 
   // ---------- 세션 소개 ----------
@@ -423,7 +424,7 @@
           updateBars(main.querySelector('.reveal-grid > div'), c, { correct: act.answer });
           const tb = main.querySelector('.tbars'); if (tb) updateBars(tb, tAcc, { fmt: v => v + '%' });
           const qt = document.getElementById('qTop'); if (qt) qt.innerHTML = lbRows(top);
-          once('q' + idx + ':' + st.openedAt, () => { sfx(['chime', 'tada', 'harp', 'win'][idx % 4]); setTimeout(() => { confetti(160); sfx('cheer'); }, 400); });
+          once('q' + idx + ':' + st.openedAt, () => { sfx(['chime', 'tada', 'harp', 'win'][idx % 4]); fx(() => { confetti(160); sfx('cheer'); }, 400); });
         });
       return;
     }
@@ -481,7 +482,7 @@
         const ball = document.getElementById('ball'); const last = called[called.length - 1];
         const prev = lastCalled[idx]; lastCalled[idx] = called.length;
         ball.innerHTML = last ? `<div><div class="no">${called.length}번째</div><div class="w">${esc(last)}</div></div>` : `<div><div class="w" style="font-size:12vh">🎱</div><div class="no">${ph === 'ready' ? '빙고판을 확인하세요!' : '첫 공을 기다리는 중'}</div></div>`;
-        if (!first && prev != null && called.length > prev) { ball.classList.remove('drop'); void ball.offsetWidth; ball.classList.add('drop'); setTimeout(() => sfx('ball'), 650); }
+        if (!first && prev != null && called.length > prev) { ball.classList.remove('drop'); void ball.offsetWidth; ball.classList.add('drop'); fx(() => sfx('ball'), 650); }
         document.getElementById('hist').innerHTML = called.slice(0, -1).reverse().slice(0, 28).map(w => `<span>${esc(w)}</span>`).join('');
         document.getElementById('bwN').textContent = winners.length ? `(${winners.length}명)` : '';
         document.getElementById('bw').innerHTML = winners.slice(0, 8).map((w, i) => `<li><span class="r">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="n">${esc(w.name)}</span>${w.team ? `<span class="tm" style="--c:${tc(w.team)}">${esc(w.team)}</span>` : ''}</li>`).join('') + (winners.length > 8 ? `<li class="sub">외 ${winners.length - 8}명</li>` : '') || '<li class="sub" style="justify-content:center">아직 없음 — 누가 먼저일까요?</li>';
@@ -493,7 +494,7 @@
     const items = winners.slice(0, Math.max(need, 3)).map((w, k) => ({ rank: k + 1, title: w.name, sub: w.team ? `<span style="color:${tc(w.team)}">${esc(w.team)}</span>` : '', prize: Core.prizeFor(act, k + 1) }));
     view('bres' + idx, JSON.stringify(items.map(i => i.title)), () => `${label('🎱 ' + esc(act.title) + ' · 결과')}<div class="headline" style="font-size:4.2vh;margin-bottom:4vh">🎉 빙고 완성! 축하합니다 🎉</div>
       ${podium(items.slice(0, 3))}${extraRanks(items.slice(3), 4)}`,
-      () => once('bres' + idx, () => { sfx('victory'); sfx('cheer'); confetti(220); setTimeout(() => confetti(160), 900); }));
+      () => once('bres' + idx, () => { sfx('victory'); sfx('cheer'); confetti(220); fx(() => confetti(160), 900); }));
   }
 
   // ---------- 추첨 ----------
@@ -513,7 +514,7 @@
     view('l-v' + idx + st.at, JSON.stringify(w), () => `${label('🎉 당첨을 축하합니다 🎉')}<div class="headline">${esc(act.title)}</div>
       <div class="winners">${w.map((pid, i) => `<div class="glass wcard" style="animation-delay:${i * .25}s"><div class="nm gold">${esc(nameOf(pid))}</div><div class="tm">${esc((players()[pid] || {}).team || '')}</div>
         <div style="margin-top:1.6vh">${Prize.card(Core.prizeFor(act, i + 1) || { name: act.title }, w.length > 3 ? 'sm' : 'md')}</div></div>`).join('')}</div>`,
-      () => once('lot' + idx + st.at, () => { confetti(220); sfx('cymbal'); sfx('jackpot'); sfx('partyhorn'); setTimeout(() => { confetti(160); sfx('cheer'); }, 900); }));
+      () => once('lot' + idx + st.at, () => { confetti(220); sfx('cymbal'); sfx('jackpot'); sfx('partyhorn'); fx(() => { confetti(160); sfx('cheer'); }, 900); }));
   }
   function startReel(start, end) {
     clearTimeout(reelTimer);
@@ -532,14 +533,14 @@
   // items: [{title, sub, prize, emoji?}] 1·2·3등 순서
   function podium(items) {
     const order = [1, 0, 2];
-    return `<div class="podium">${order.map(k => { const r = items[k]; return `<div class="pod p${k + 1}"><div class="who">${r ? `<div class="md">${r.emoji || ['🥇', '🥈', '🥉'][k]}</div><div class="nm">${esc(r.title)}</div><div class="ps">${r.sub || ''}</div>
+    return `<div class="podium">${order.map(k => { const r = items[k]; return `<div class="pod p${k + 1}"><div class="who">${r ? `<div class="md">${r.emoji || ['🥇', '🥈', '🥉'][k]}</div><div class="nm">${esc(r.title)}</div>${r.team ? `<div class="tmn" style="color:${tc(r.team)}">${esc(r.team)}</div>` : ''}<div class="ps">${r.sub || ''}</div>
       ${r.prize ? `<div style="margin-top:1vh">${Prize.card(r.prize, 'sm')}</div>` : ''}` : ''}</div><div class="blk">${r && r.rank ? r.rank : k + 1}</div></div>`; }).join('')}</div>`;
   }
   function extraRanks(items, from) {
     if (!items.length) return '';
     return `<div style="display:flex;justify-content:center;gap:1vw;margin-top:2.4vh;flex-wrap:wrap;max-width:94vw;margin-left:auto;margin-right:auto">${items.map((r, i) => `<div class="tchip" style="--c:#ffcc4d"><span class="rk">${r.rank || from + i}위</span>${esc(r.title)}${r.prize ? ` <b style="font-size:1.8vh;color:#ffe08a">${esc(r.prize.name)}</b>` : ''}</div>`).join('')}</div>`;
   }
-  function podiumHTML(top) { return podium(top.map(r => ({ title: r.name, sub: `${r.score.toLocaleString()}점${r.team ? ` · <span style="color:${tc(r.team)}">${esc(r.team)}</span>` : ''}` }))); }
+  function podiumHTML(top) { return podium(top.map(r => ({ title: r.name, team: r.team, sub: `${r.score.toLocaleString()}점` }))); }
   function vRank(idx, act, st) {
     const snap = st.shown ? st.snap : null;
     if (!snap) return view('r-w' + idx, '', () => `${label('🏆 ' + esc(act.title))}<div class="hero-title gold" style="font-size:16vh;margin-bottom:2vh">${esc(act.desc || '여기까지!')}</div>
@@ -552,21 +553,21 @@
       const items = rows.map(r => ({ title: r.team, emoji: Core.teamEmoji(teams, r.team), rank: r.rank, sub: `<span style="color:${tc(r.team)}">팀전 ${r.pts}점${medal(r)}</span>`, prize: Core.prizeFor(act, r.rank) }));
       const tieNote = rows.some(r => r.tieBroken) ? '<div class="sub" style="margin-top:1.6vh;font-size:2vh">⚖️ 동점 팀은 팀 게임 1등 횟수 → 2등 횟수 → 마지막 게임 순위로 결정했습니다</div>' : '';
       return view('rt' + idx + snap.at, '', () => `${label('🚩 ' + esc(act.title))}${podium(items.slice(0, 3))}${extraRanks(items.slice(3), 4)}${tieNote}`,
-        () => once('rankt' + idx + snap.at, () => { sfx('drumroll', 1.2); setTimeout(() => { confetti(260); sfx('airhorn'); setTimeout(() => sfx('victory'), 900); sfx('cheer'); setTimeout(() => confetti(180), 1000); }, 1300); }));
+        () => once('rankt' + idx + snap.at, () => { sfx('drumroll', 1.2); fx(() => { confetti(260); sfx('airhorn'); fx(() => sfx('victory'), 900); sfx('cheer'); fx(() => confetti(180), 1000); }, 1300); }));
     }
     if (act.king) {
       const k = vals(snap.indiv)[0];
       return view('rk' + idx + snap.at, '', () => k ? `${label('👑 ' + esc(act.title.replace(/^👑\s*/, '')))}<div class="king">
         <div class="king-crown">👑</div><div class="king-name">${esc(k.name)}</div>
-        <div class="king-sub">${k.team ? `<span style="color:${tc(k.team)}">${esc(k.team)}</span> · ` : ''}3게임 합산 ${k.score.toLocaleString()}점 · ${k.correct}문제 정답</div>
+        ${k.team ? `<div class="king-team" style="color:${tc(k.team)}">${esc(k.team)}</div>` : ''}<div class="king-sub">3게임 합산 ${k.score.toLocaleString()}점 · ${k.correct}문제 정답</div>
         <div class="king-msg">올해의 Game 왕을 축하합니다! 🎉</div></div>` : `${label('👑 ' + esc(act.title))}<div class="headline">아직 점수가 없어요</div>`,
-        () => once('king' + idx + snap.at, () => { sfx('drumroll', 2.2); setTimeout(() => { sfx('royal'); sfx('cheer'); confetti(320); setTimeout(() => confetti(220), 1200); setTimeout(() => confetti(200), 2600); }, 2300); }));
+        () => once('king' + idx + snap.at, () => { sfx('drumroll', 2.2); fx(() => { sfx('royal'); sfx('cheer'); confetti(320); fx(() => confetti(220), 1200); fx(() => confetti(200), 2600); }, 2300); }));
     }
     const rows = vals(snap.indiv); const n = Math.max(8, Core.maxPrizeRank(act));
-    const items = rows.slice(0, n).map(r => ({ title: r.name, rank: r.rank, sub: `${r.score.toLocaleString()}점${r.correct != null ? ` · ${r.correct}문제` : ''}${r.team ? ` · <span style="color:${tc(r.team)}">${esc(r.team)}</span>` : ''}`, prize: Core.prizeFor(act, r.rank) }));
+    const items = rows.slice(0, n).map(r => ({ title: r.name, rank: r.rank, team: r.team, sub: `${r.score.toLocaleString()}점${r.correct != null ? ` · ${r.correct}문제` : ''}`, prize: Core.prizeFor(act, r.rank) }));
     const tieNote = rows.some(r => r.tieBroken && r.rank <= Math.max(3, Core.maxPrizeRank(act))) ? '<div class="sub" style="margin-top:1.6vh;font-size:2vh">⚖️ 동점자는 맞힌 문제 수 → 정답까지 걸린 시간 순으로 정했습니다</div>' : '';
     view('r' + idx + snap.at, '', () => `${label('🏆 ' + esc(act.title))}${podium(items.slice(0, 3))}${extraRanks(items.slice(3), 4)}${tieNote}`,
-      () => once('rank' + idx + snap.at, () => { sfx('drumroll', 1); setTimeout(() => { confetti(200); sfx('victory'); sfx('cheer'); }, 1100); }));
+      () => once('rank' + idx + snap.at, () => { sfx('drumroll', 1); fx(() => { confetti(200); sfx('victory'); sfx('cheer'); }, 1100); }));
   }
 
   // ---------- 팀 게임 공통 ----------
@@ -686,12 +687,16 @@
     }
     if (!running) { running = true; requestAnimationFrame(cloop); }
   }
+  // 화면(순서)이 바뀌면 예약된 효과음·폭죽을 취소하고 남은 폭죽은 빠르게 사라지게
+  let fxTimers = [];
+  function fx(fn, ms) { const id = setTimeout(() => { fxTimers = fxTimers.filter(x => x !== id); fn(); }, ms); fxTimers.push(id); return id; }
+  function clearFx() { fxTimers.forEach(clearTimeout); fxTimers = []; parts.forEach(p => { p.die = 1; }); }
   function cloop() {
     cctx.clearRect(0, 0, cf.width, cf.height);
-    parts = parts.filter(p => p.y < cf.height + 40 && p.life < 420);
+    parts = parts.filter(p => p.y < cf.height + 40 && p.life < 420 && !(p.die && (p.al = (p.al == null ? 1 : p.al) - .07) <= 0));
     for (const p of parts) {
       p.life++; p.vy += .35; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.a += p.va;
-      cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.a); cctx.fillStyle = p.c; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.a * 2))); cctx.restore();
+      cctx.save(); cctx.globalAlpha = p.die ? Math.max(0, p.al) : 1; cctx.translate(p.x, p.y); cctx.rotate(p.a); cctx.fillStyle = p.c; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.a * 2))); cctx.restore();
     }
     if (parts.length) requestAnimationFrame(cloop); else { running = false; cctx.clearRect(0, 0, cf.width, cf.height); }
   }
